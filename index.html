@@ -1,0 +1,2577 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<!-- POLÍTICA DE SEGURANÇA (CSP). O GitHub Pages não deixa configurar cabeçalhos, então ela fica aqui,
+     logo depois do charset, para valer para tudo o que vem depois. Item por item:
+       script-src 'self'   só scripts que são arquivos do site (js/ e vendor/): nada escrito dentro
+                           do HTML, nada de onclick= nem javascript:. Texto malicioso não executa.
+       style-src-elem      estilos só de css/; style-src-attr libera style="--cor:..."
+       connect-src         conexões só com o próprio site e o Supabase do Ritmo (troque se mudar o projeto)
+       img-src / font-src  imagens do site e embutidas (data:); fontes só da pasta fonts/ (nada do Google)
+       object-src, frame-src 'none'   nada de plugins nem páginas embutidas
+       base-uri 'none', form-action 'self'   ninguém troca o endereço base nem desvia formulários
+     Abrir o Ritmo dentro de outro site (iframe) é barrado em js/tema.js, porque "frame-ancestors"
+     não funciona nesta tag. Confira com scripts/verificar-csp.sh. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; style-src-elem 'self'; style-src-attr 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://rrsgyrymsmkihrpsmpwj.supabase.co wss://rrsgyrymsmkihrpsmpwj.supabase.co; manifest-src 'self'; worker-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="claude:viewport-fit-sides" content="cover" />
+<!-- Nome que aparece na aba do navegador. Troque junto com CONFIG.nome no script. -->
+<title>Controle de rotina e sono</title>
+<meta name="description" content="Organize o seu dia, descubra a hora certa de deitar e acompanhe o seu sono com diário, check-in emocional, respiração guiada e relatório em PDF." />
+<!-- Prévia do link quando o site é compartilhado (WhatsApp, redes sociais) -->
+<meta property="og:type" content="website" />
+<meta property="og:title" content="Ritmo · Organize o seu dia e acorde com mais energia" />
+<meta property="og:description" content="O Ritmo olha para o quanto o seu dia pesou e diz a que horas deitar. Avisa quando é hora de desacelerar e mostra como as suas noites estão mudando." />
+<meta property="og:locale" content="pt_BR" />
+<meta name="theme-color" content="#4F6E82" />
+<!-- App instalável (PWA): manifesto, ícones e ajustes do iPhone. Veja INSTALAR NO CELULAR no script. -->
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="Ritmo" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<!-- Não envia o endereço completo da página para outros sites -->
+<meta name="referrer" content="strict-origin-when-cross-origin" />
+<!-- Fontes: ficam no próprio site (fonts/, declaradas no topo de css/app.css). Nenhum pedido vai para o Google. -->
+
+<!-- Aplica o tema salvo (claro ou escuro) antes de desenhar a página, para não piscar -->
+<script src="js/tema.js"></script>
+
+<link rel="stylesheet" href="css/app.css" />
+</head>
+
+<body>
+<!-- ÍCONES DO SITE: desenhados uma vez aqui e reaproveitados com
+     <svg class="ic"><use href="#ic-NOME"></use></svg>. Para um ícone novo, copie um <symbol>. -->
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <symbol id="ic-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></symbol>
+  <symbol id="ic-x" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17" /></symbol>
+  <symbol id="ic-traco" viewBox="0 0 24 24"><path d="M7 12h10" /></symbol>
+  <symbol id="ic-parcial" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5" /><path d="M12 4.5a7.5 7.5 0 0 1 0 15z" fill="currentColor" stroke="none" /></symbol>
+  <symbol id="ic-lua" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" /></symbol>
+  <symbol id="ic-cadeado" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></symbol>
+  <symbol id="ic-chave" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4" /><path d="M11 12l8-8M16 7l3 3M14 9l2 2" /></symbol>
+  <symbol id="ic-baixar" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5 12 15.5l5-5M5 20h14" /></symbol>
+  <symbol id="ic-lixeira" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></symbol>
+  <symbol id="ic-livro" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zM4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5" /></symbol>
+  <symbol id="ic-raio" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z" /></symbol>
+  <symbol id="ic-onda" viewBox="0 0 24 24"><path d="M2 9c3-3 5-3 8 0s5 3 8 0 3-1 4-1M2 15c3-3 5-3 8 0s5 3 8 0 3-1 4-1" /></symbol>
+  <symbol id="ic-prancheta" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="18" rx="2" /><path d="M9 4V2.5h6V4M9 11h6M9 15h6" /></symbol>
+  <symbol id="ic-seta" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" /></symbol>
+  <!-- Ícones do app no celular (menu lateral e Configurações) -->
+  <symbol id="ic-engrenagem" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5.6" /><circle cx="12" cy="12" r="2.2" /><path d="M12 2.6v3.2M12 18.2v3.2M2.6 12h3.2M18.2 12h3.2M5.4 5.4l2.2 2.2M16.4 16.4l2.2 2.2M5.4 18.6l2.2-2.2M16.4 7.6l2.2-2.2" stroke-width="2.6" stroke-linecap="butt" /></symbol>
+  <symbol id="ic-ajuda" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.8" /><path d="M9.4 9.3a2.7 2.7 0 0 1 5.2.9c0 1.8-2.6 2.3-2.6 4M12 17.3h.01" /></symbol>
+  <symbol id="ic-balao" viewBox="0 0 24 24"><path d="M4 5h16v11.5H9.5L4 20.5z" /><path d="M8 9.2h8M8 12.6h5" /></symbol>
+  <symbol id="ic-pessoa-editar" viewBox="0 0 24 24"><circle cx="10" cy="7.8" r="3.8" /><path d="M3.5 20a6.8 6.8 0 0 1 9.6-6.2M14.5 20.5l.8-3 4.6-4.6 2.2 2.2-4.6 4.6z" /></symbol>
+  <symbol id="ic-escudo" viewBox="0 0 24 24"><path d="M12 3 5 5.8v5.6c0 4.3 2.9 7.8 7 9.6 4.1-1.8 7-5.3 7-9.6V5.8z" /></symbol>
+  <symbol id="ic-documento" viewBox="0 0 24 24"><path d="M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-10A.5.5 0 0 1 7 20z" /><path d="M14 3.5v4h4M10 12h5M10 16h5" /></symbol>
+  <symbol id="ic-coracao" viewBox="0 0 24 24"><path d="M12 20s-7.8-4.7-7.8-10.3A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.8 2.5C19.8 15.3 12 20 12 20z" /></symbol>
+  <symbol id="ic-sino" viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z" /><path d="M10 20.5a2 2 0 0 0 4 0" /></symbol>
+  <symbol id="ic-contraste" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6" /><path d="M12 3.4v17.2a8.6 8.6 0 0 0 0-17.2z" fill="currentColor" stroke="none" /></symbol>
+  <symbol id="ic-globo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6" /><path d="M3.4 12h17.2M12 3.4c2.4 2.5 3.5 5.4 3.5 8.6s-1.1 6.1-3.5 8.6c-2.4-2.5-3.5-5.4-3.5-8.6s1.1-6.1 3.5-8.6z" /></symbol>
+  <symbol id="ic-boia" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6" /><circle cx="12" cy="12" r="3.4" /><path d="m5.9 5.9 3.7 3.7M14.4 14.4l3.7 3.7M18.1 5.9l-3.7 3.7M9.6 14.4l-3.7 3.7" /></symbol>
+  <symbol id="ic-lampada" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></symbol>
+  <symbol id="ic-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6" /><path d="M12 11v5.6M12 7.8h.01" /></symbol>
+  <symbol id="ic-avancar" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" /></symbol>
+  <symbol id="ic-voltar" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" /></symbol>
+  <symbol id="ic-fechar" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></symbol>
+  <symbol id="ic-marcado" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></symbol>
+  <symbol id="ic-olho" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" /><circle cx="12" cy="12" r="3" /></symbol>
+  <symbol id="ic-olho-fechado" viewBox="0 0 24 24"><path d="M4 4l16 16M10.6 6.1c.5-.1.9-.1 1.4-.1 6 0 9.5 6 9.5 6a17.6 17.6 0 0 1-2.9 3.6M14.1 14.2A3 3 0 0 1 9.8 9.9M6.5 7.6C4 9.3 2.5 12 2.5 12S6 18 12 18c1.8 0 3.3-.5 4.6-1.2" /></symbol>
+</svg>
+<!-- FUNDO: degradê circular fixo atrás de todo o conteúdo -->
+<div class="bg-glow" aria-hidden="true"></div>
+
+<!-- CABEÇALHO: o menu é gerado a partir da lista NAV_LINKS -->
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+
+<header class="site-header">
+  <nav class="nav-inner" aria-label="Navegação principal">
+    <a class="brand" href="#inicio" data-site-name>Ritmo</a>
+    <div class="nav-links" id="nav-links"></div>
+    <!-- Sem login: "Criar conta" e "Entrar". Com login: as iniciais e o nome, que abrem o menu lateral da conta -->
+    <a class="btn btn-small" href="#rotina" id="btn-criar-topo" data-cta>Criar conta</a>
+    <button class="btn btn-small" type="button" id="btn-conta">Entrar</button>
+  </nav>
+</header>
+
+<!-- =====================================================
+     APP NO CELULAR (até 768px, só com login). Lógica em "APP NO CELULAR", em js/app.js;
+     estilos na seção 31 de css/app.css. No computador, nada disto aparece
+     (o menu lateral, mais abaixo, é o único que serve aos dois).
+     ===================================================== -->
+<header class="app-topo" id="app-topo">
+  <button class="app-avatar" type="button" id="app-avatar" aria-label="Abrir menu" aria-expanded="false" aria-controls="app-gaveta"></button>
+  <a class="app-marca" href="#rotina" aria-label="Ritmo, ir para Minha rotina"><span data-site-name>Ritmo</span></a>
+  <button class="app-sino" type="button" id="app-sino" aria-label="Avisos do ritual noturno" aria-expanded="false" aria-controls="app-avisos">
+    <svg class="app-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z" /><path d="M10 20.5a2 2 0 0 0 4 0" /></svg>
+    <span class="app-sino-ponto" id="app-sino-ponto" hidden></span>
+  </button>
+</header>
+<!-- Avisos do ritual noturno (abre no sino) -->
+<div class="app-avisos" id="app-avisos" role="dialog" aria-labelledby="app-avisos-titulo" hidden>
+  <p class="app-avisos-titulo" id="app-avisos-titulo">Ritual noturno</p>
+  <p class="app-avisos-texto" id="app-avisos-texto"></p>
+  <div class="app-avisos-acoes">
+    <button class="btn btn-small" type="button" id="app-avisos-lembrete" aria-pressed="false">Avisar 60 min antes</button>
+    <button class="btn btn-ghost btn-small" type="button" data-ir-ritual>Iniciar ritual noturno</button>
+  </div>
+</div>
+
+<!-- Barra de abas do celular (montada a partir de NAV_LINKS) -->
+<nav class="abas" id="abas" aria-label="Navegação principal no celular"></nav>
+
+<!-- CONEXÃO: aparece sem internet ou com alterações esperando para subir. Lógica em atualizarBarraConexao(). -->
+<div class="barra-conexao" id="barra-conexao" role="status" hidden>
+  <span class="conexao-ponto" aria-hidden="true"></span>
+  <p id="conexao-texto"></p>
+  <button class="btn btn-small btn-ghost" type="button" id="conexao-acao" hidden>Tentar de novo</button>
+</div>
+
+<!-- AVISO DE INSTALAÇÃO: só no celular, a partir da 2ª visita ou com login. Fechado, some por 30 dias. -->
+<aside class="banner-instalar" id="banner-instalar" aria-label="Instalar o app" hidden>
+  <img src="icons/icon-192.png" alt="" width="40" height="40" />
+  <p><strong>Instale o Ritmo</strong><span>Abra a sua rotina direto da tela inicial.</span></p>
+  <button class="btn btn-small" type="button" data-instalar>Instalar</button>
+  <button class="banner-fechar" type="button" id="banner-instalar-fechar" aria-label="Fechar aviso de instalação">×</button>
+</aside>
+
+<main id="conteudo">
+
+<!-- =====================================================
+     PÁGINA: INÍCIO (landing page)
+     ===================================================== -->
+<div id="view-inicio">
+  <!-- Sessão salva (html[data-sessao]): enquanto ela é conferida, mostra o esqueleto da rotina -->
+  <div class="carregando carregando-inicio" aria-hidden="true">
+    <div class="container"><div class="esqueleto-raiz" data-esqueleto="rotina"></div></div>
+  </div>
+
+
+  <!-- SEÇÃO: HERO. Promessa principal, chamadas para ação, selos e uma prévia do app.
+       data-cta abre "Criar conta" (sem login) ou leva à rotina (com login);
+       data-texto-logado é o texto do botão para quem já entrou. -->
+  <section class="hero" id="inicio">
+    <div class="container hero-grid">
+      <div class="hero-texto revelar">
+        <span class="eyebrow">Para quem vive correndo e quer dormir melhor</span>
+        <h1>Organize o seu dia e acorde com mais energia</h1>
+        <p class="lead">O Ritmo olha o quanto o seu dia pesou e diz a que horas deitar. Também avisa quando é hora de desacelerar e mostra como as suas noites estão mudando.</p>
+        <div class="cta-row">
+          <a class="btn btn-grande" href="#rotina" data-cta data-texto-logado="Abrir minha rotina">Criar minha conta</a>
+          <a class="btn btn-ghost btn-grande" href="#recursos">Conhecer os recursos</a>
+        </div>
+        <ul class="selos">
+          <li><svg class="ic" aria-hidden="true"><use href="#ic-check"></use></svg>Pronto em menos de 1 minuto</li>
+          <li><svg class="ic" aria-hidden="true"><use href="#ic-check"></use></svg>Vira app no seu celular</li>
+          <li><svg class="ic" aria-hidden="true"><use href="#ic-check"></use></svg>Só você vê os seus dados</li>
+        </ul>
+      </div>
+
+      <!-- Prévia ilustrativa. O horário segue o mesmo cálculo da página Minha rotina:
+           7h + 45 min de esforço = 7h45 de sono; acordando às 07:00, deitar às 23:00. -->
+      <div class="hero-visual revelar">
+        <div class="janela-app" role="img" aria-label="Exemplo da página Minha rotina: eventos do dia com o esforço de cada um e a hora de deitar recomendada, 23:00, para 7 horas e 45 minutos de sono">
+          <div class="janela-topo" aria-hidden="true"><i></i><i></i><i></i><b>Minha rotina · hoje</b></div>
+          <div class="timeline" aria-hidden="true">
+            <div class="tl-item"><time>07:00</time><span>Acordar</span><span class="esforco" data-nivel="1"><span class="bola"></span><span class="bola"></span><span class="bola"></span></span></div>
+            <div class="tl-item"><time>08:30</time><span>Trabalho</span><span class="esforco" data-nivel="2"><span class="bola"></span><span class="bola"></span><span class="bola"></span></span></div>
+            <div class="tl-item"><time>12:30</time><span>Almoço</span><span class="esforco" data-nivel="1"><span class="bola"></span><span class="bola"></span><span class="bola"></span></span></div>
+            <div class="tl-item"><time>19:00</time><span>Treino</span><span class="esforco" data-nivel="3"><span class="bola"></span><span class="bola"></span><span class="bola"></span></span></div>
+            <div class="tl-item"><time>21:30</time><span>Desligar as telas</span><span class="esforco" data-nivel="1"><span class="bola"></span><span class="bola"></span><span class="bola"></span></span></div>
+            <div class="tl-item tl-highlight"><time>23:00</time><span>Deitar · 7h45 de sono recomendado</span></div>
+          </div>
+        </div>
+        <div class="flutua flutua-sono" aria-hidden="true">
+          <span class="flutua-icone"><svg class="ic"><use href="#ic-lua"></use></svg></span>
+          <span><small>Ritual noturno</small><strong>22:00</strong><em>60 min para desacelerar</em></span>
+        </div>
+        <div class="flutua flutua-energia" aria-hidden="true">
+          <small>Energia ao acordar</small>
+          <span class="bolas-energia"><i class="cheia"></i><i class="cheia"></i><i class="cheia"></i><i class="cheia"></i><i></i></span>
+          <em>7 noites seguidas</em>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SEÇÃO: FAIXA ANIMADA (marquee). As frases ficam em FRASES_MARQUEE, no script. -->
+  <div class="marquee">
+    <p class="sr-only" id="marquee-texto">Rotina em dia · Mente tranquila · Corpo descansado</p>
+    <div class="marquee-trilho" id="marquee-trilho" aria-hidden="true"></div>
+  </div>
+
+  <!-- SEÇÃO: NÚMEROS (autoridade). Dados públicos com a fonte ao lado.
+       Ao trocar um número, troque também o link da fonte. -->
+  <section class="section" id="numeros" aria-labelledby="numeros-titulo">
+    <div class="container">
+      <div class="section-head centro revelar">
+        <span class="eyebrow">Por que isso importa</span>
+        <h2 id="numeros-titulo">O que os números dizem sobre o sono</h2>
+        <p>Dormir mal é mais comum e mais sério do que parece.</p>
+      </div>
+      <div class="numeros">
+        <article class="numero revelar">
+          <strong>7 a 9 h</strong>
+          <p>de sono por noite é o que se recomenda para adultos de 18 a 64 anos.</p>
+          <a class="fonte" href="https://www.thensf.org/sleep-duration" target="_blank" rel="noopener noreferrer">Fonte: National Sleep Foundation</a>
+        </article>
+        <article class="numero revelar">
+          <strong>66,8%</strong>
+          <p>dos brasileiros ouvidos pelo Instituto do Sono em 2021 disseram ter dificuldade para dormir.</p>
+          <a class="fonte" href="https://www.metropoles.com/saude/insonia-afeta-66-dos-brasileiros-e-olimpiada-esta-entre-as-causas" target="_blank" rel="noopener noreferrer">Fonte: Instituto do Sono, via Metrópoles</a>
+        </article>
+        <article class="numero revelar">
+          <strong>&lt; 7 h</strong>
+          <p>de sono com frequência está ligado a ganho de peso, pressão alta, depressão e mais risco de acidentes.</p>
+          <a class="fonte" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4434546/" target="_blank" rel="noopener noreferrer">Fonte: AASM e Sleep Research Society, 2015</a>
+        </article>
+      </div>
+      <p class="ponte revelar"><span>Quase sempre, a gente chega a esse ponto sem perceber.</span> <a class="link-seta" href="#problema">Veja se você se reconhece <svg class="ic" aria-hidden="true"><use href="#ic-seta"></use></svg></a></p>
+    </div>
+  </section>
+
+  <!-- SEÇÃO: PROBLEMA E SOLUÇÃO. Mostra a dor de quem não tem rotina e como o Ritmo resolve. -->
+  <section class="section secao-tinta" id="problema" aria-labelledby="problema-titulo">
+    <div class="container">
+      <div class="section-head centro revelar">
+        <span class="eyebrow">Você se reconhece?</span>
+        <h2 id="problema-titulo">Quando o dia corre, o sono é o primeiro a ficar para trás</h2>
+        <p>Ninguém decide dormir mal. Acontece aos poucos: uma tarefa que atrasa, um treino mais tarde, só mais um episódio da série. O Ritmo mostra esse acúmulo a tempo de você ajustar a noite.</p>
+      </div>
+      <div class="antes-depois">
+        <article class="ad-coluna ad-antes revelar">
+          <h3>Sem um ritmo</h3>
+          <ul>
+            <li><svg class="ic" aria-hidden="true"><use href="#ic-x"></use></svg>Você perde a noção da hora e, quando vê, já passou da meia-noite.</li>
+            <li><svg class="ic" aria-hidden="true"><use href="#ic-x"></use></svg>Dias puxados emendam um no outro, sem pausa para recuperar.</li>
+            <li><svg class="ic" aria-hidden="true"><use href="#ic-x"></use></svg>Fica difícil dizer se a semana foi de sono bom ou ruim.</li>
+            <li><svg class="ic" aria-hidden="true"><use href="#ic-x"></use></svg>Você deita, mas a cabeça continua a mil.</li>
+          </ul>
+        </article>
+        <article class="ad-coluna ad-depois revelar">
+          <h3>Com o Ritmo</h3>
+          <ul>
+            <li><svg class="ic" aria-hidden="true"><use href="#ic-check"></use></svg>A hora de deitar acompanha o quanto o seu dia pesou.</li>
+            <li><svg class="ic" aria-hidden="true"><use href="#ic-check"></use></svg>Nos dias de sobrecarga, a rotina mínima deixa só o básico.</li>
+            <li><svg class="ic" aria-hidden="true"><use href="#ic-check"></use></svg>Gráficos simples mostram o seu padrão na semana e no mês.</li>
+            <li><svg class="ic" aria-hidden="true"><use href="#ic-check"></use></svg>Ritual noturno, respiração guiada e sons ajudam a desligar.</li>
+          </ul>
+        </article>
+      </div>
+      <p class="ponte revelar"><span>Cada um desses pontos virou uma parte do Ritmo.</span> <a class="link-seta" href="#recursos">Conheça cada uma <svg class="ic" aria-hidden="true"><use href="#ic-seta"></use></svg></a></p>
+    </div>
+  </section>
+
+  <!-- SEÇÃO: RECURSOS EM ABAS. Cada aba (role="tab") mostra um painel (role="tabpanel").
+       Para uma aba nova: copie um botão em .recursos-abas e um .recurso-painel com ids combinando.
+       As prévias (.mock) são ilustrações em HTML e CSS, com valores de exemplo. -->
+  <section class="section" id="recursos" aria-labelledby="recursos-titulo">
+    <div class="container">
+      <div class="section-head centro revelar">
+        <span class="eyebrow">O que tem no Ritmo</span>
+        <h2 id="recursos-titulo">O que você encontra no Ritmo</h2>
+        <p>São cinco partes que conversam entre si. O que você faz durante o dia muda o que o Ritmo sugere para a noite, e o que acontece à noite aparece no seu humor de manhã.</p>
+      </div>
+
+      <div class="recursos revelar">
+        <div class="recursos-abas" role="tablist" aria-label="Recursos do Ritmo" data-abas>
+          <button type="button" role="tab" id="aba-rotina" aria-controls="painel-rotina" aria-selected="true">Rotina do dia</button>
+          <button type="button" role="tab" id="aba-sono" aria-controls="painel-sono" aria-selected="false" tabindex="-1">Sono</button>
+          <button type="button" role="tab" id="aba-emocional" aria-controls="painel-emocional" aria-selected="false" tabindex="-1">Emocional</button>
+          <button type="button" role="tab" id="aba-relaxar" aria-controls="painel-relaxar" aria-selected="false" tabindex="-1">Relaxar</button>
+          <button type="button" role="tab" id="aba-relatorio" aria-controls="painel-relatorio" aria-selected="false" tabindex="-1">Relatório</button>
+        </div>
+
+        <!-- Aba: Rotina -->
+        <div class="recurso-painel" role="tabpanel" id="painel-rotina" aria-labelledby="aba-rotina" tabindex="0">
+          <div class="recurso-texto">
+            <h3>Seu dia em manhã, tarde e noite</h3>
+            <p>Anote seus compromissos com horário, cor e o quanto cada um cansa. O Ritmo soma tudo e ajusta quantas horas de sono o seu corpo vai pedir e a que horas deitar.</p>
+            <ul class="lista-check">
+              <li><svg class="ic" aria-hidden="true"><use href="#ic-check"></use></svg>Repete todo dia, em dias da semana, no mês ou uma vez só</li>
+              <li><svg class="ic" aria-hidden="true"><use href="#ic-check"></use></svg>Calendário mostrando quais dias vão ser mais puxados</li>
+              <li><svg class="ic" aria-hidden="true"><use href="#ic-check"></use></svg>Rotina mínima para os dias de sobrecarga</li>
+              <li><svg class="ic" aria-hidden="true"><use href="#ic-check"></use></svg>Rotina de exemplo para começar em segundos</li>
+            </ul>
+            <a class="link-seta" href="#rotina" data-cta data-texto-logado="Abrir minha rotina">Montar minha rotina <svg class="ic" aria-hidden="true"><use href="#ic-seta"></use></svg></a>
+          </div>
+          <div class="mock mock-rotina" role="img" aria-label="Exemplo: agenda dividida em manhã, tarde e noite, com o esforço de cada evento e a hora de deitar">
+            <div class="mock-barra" aria-hidden="true"><b>Hoje</b><span class="mock-chip">Rotina mínima</span></div>
+            <div class="mock-periodos" aria-hidden="true">
+              <div class="mock-periodo" data-periodo="manha">
+                <span class="mock-rotulo">Manhã</span>
+                <div class="mock-item"><time>07:00</time><span>Acordar</span><span class="esforco" data-nivel="1"><span class="bola"></span><span class="bola"></span><span class="bola"></span></span></div>
+                <div class="mock-item"><time>08:30</time><span>Trabalho</span><span class="esforco" data-nivel="2"><span class="bola"></span><span class="bola"></span><span class="bola"></span></span></div>
+              </div>
+              <div class="mock-periodo" data-periodo="tarde">
+                <span class="mock-rotulo">Tarde</span>
+                <div class="mock-item"><time>12:30</time><span>Almoço</span><span class="esforco" data-nivel="1"><span class="bola"></span><span class="bola"></span><span class="bola"></span></span></div>
+                <div class="mock-item"><time>19:00</time><span>Treino</span><span class="esforco" data-nivel="3"><span class="bola"></span><span class="bola"></span><span class="bola"></span></span></div>
+              </div>
+              <div class="mock-periodo" data-periodo="noite">
+                <span class="mock-rotulo">Noite</span>
+                <div class="mock-item"><time>22:00</time><span>Ritual de desaceleração</span></div>
+                <div class="mock-item mock-destaque"><time>23:00</time><span>Deitar · 7h45 de sono</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Aba: Sono -->
+        <div class="recurso-painel" role="tabpanel" id="painel-sono" aria-labelledby="aba-sono" tabindex="0" hidden>
+          <div class="recurso-texto">
+            <h3>A hora certa de deitar e um diário de 1 minuto</h3>
+            <p>Com o dia montado, o Ritmo mostra num relógio de 24 horas a hora de deitar. De manhã, você conta como dormiu em poucos toques, e os gráficos mostram o seu padrão.</p>
+            <ul class="lista-check">
+              <li><svg class="ic" aria-hidden="true"><use href="#ic-check"></use></svg>Hora de deitar pensada para o seu dia</li>
+              <li><svg class="ic" aria-hidden="true"><use href="#ic-check"></use></svg>Quanto demorou para dormir, quantas vezes acordou e com que energia levantou</li>
+              <li><svg class="ic" aria-hidden="true"><use href="#ic-check"></use></svg>Sequência de dias com folgas planejadas que não zeram a contagem</li>
+              <li><svg class="ic" aria-hidden="true"><use href="#ic-check"></use></svg>Médias da semana e do mês em gráfico</li>
+            </ul>
+            <a class="link-seta" href="#sono" data-cta data-destino="sono" data-texto-logado="Abrir a página Sono">Cuidar das minhas noites <svg class="ic" aria-hidden="true"><use href="#ic-seta"></use></svg></a>
+          </div>
+          <!-- Anel: 7h45 de sono num dia de 24 h, começando às 23:00 -->
+          <div class="mock mock-noite" role="img" aria-label="Exemplo: deitar às 23:00 e acordar às 07:00, com as horas dormidas nos últimos 7 dias">
+            <div class="mock-sono-topo" aria-hidden="true">
+              <svg class="mock-anel" viewBox="0 0 120 120">
+                <circle class="anel-trilha" cx="60" cy="60" r="48" />
+                <circle class="anel-sono" cx="60" cy="60" r="48" stroke-dasharray="97.4 301.6" transform="rotate(255 60 60)" />
+                <text x="60" y="58">7h45</text>
+                <text class="anel-legenda" x="60" y="76">de sono</text>
+              </svg>
+              <div class="mock-horarios">
+                <span><small>Deite às</small><strong>23:00</strong></span>
+                <span><small>Acorde às</small><strong>07:00</strong></span>
+              </div>
+            </div>
+            <div class="mock-barras" aria-hidden="true">
+              <span style="--h: 82%"><i></i><b>S</b></span>
+              <span style="--h: 70%"><i></i><b>T</b></span>
+              <span style="--h: 88%"><i></i><b>Q</b></span>
+              <span style="--h: 64%"><i></i><b>Q</b></span>
+              <span style="--h: 79%"><i></i><b>S</b></span>
+              <span style="--h: 92%"><i></i><b>S</b></span>
+              <span style="--h: 86%"><i></i><b>D</b></span>
+            </div>
+            <div class="mock-kpis" aria-hidden="true">
+              <span><b>7h28</b>média</span>
+              <span><b>94%</b>eficiência</span>
+              <span><b>7</b>noites seguidas</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Aba: Emocional -->
+        <div class="recurso-painel" role="tabpanel" id="painel-emocional" aria-labelledby="aba-emocional" tabindex="0" hidden>
+          <div class="recurso-texto">
+            <h3>Veja o que uma boa noite faz pelo seu humor</h3>
+            <p>Sono e emoção andam juntos. À noite, você marca como está a cabeça; de manhã, como acordou. O Ritmo compara os dois para você ver o quanto a noite mexe com o seu humor.</p>
+            <ul class="lista-check">
+              <li><svg class="ic" aria-hidden="true"><use href="#ic-check"></use></svg>Estresse, ansiedade e cansaço mental antes de dormir</li>
+              <li><svg class="ic" aria-hidden="true"><use href="#ic-check"></use></svg>Humor ao acordar, junto do registro da manhã</li>
+              <li><svg class="ic" aria-hidden="true"><use href="#ic-check"></use></svg>Comparação da noite para a manhã, em frases simples</li>
+            </ul>
+            <a class="link-seta" href="#sono" data-cta data-destino="sono" data-texto-logado="Fazer o check-in">Fazer meu check-in <svg class="ic" aria-hidden="true"><use href="#ic-seta"></use></svg></a>
+          </div>
+          <div class="mock" role="img" aria-label="Exemplo: depois de noites com 7 horas ou mais de sono, o humor ao acordar foi melhor">
+            <span class="mock-legenda" aria-hidden="true">Noite → manhã</span>
+            <ol class="pares" aria-hidden="true">
+              <li class="par"><span class="par-data">qua → qui</span><span class="par-valor"><span class="mini-bolas tensao"><i class="cheia"></i><i class="cheia"></i><i class="cheia"></i><i class="cheia"></i><i></i></span> Tensão 4</span><span class="seta">→</span><span class="par-valor"><span class="mini-bolas humor"><i class="cheia"></i><i class="cheia"></i><i></i><i></i><i></i></span> Humor 2</span><span class="par-sono">5h40 de sono entre uma e outra</span></li>
+              <li class="par"><span class="par-data">qui → sex</span><span class="par-valor"><span class="mini-bolas tensao"><i class="cheia"></i><i class="cheia"></i><i></i><i></i><i></i></span> Tensão 2</span><span class="seta">→</span><span class="par-valor"><span class="mini-bolas humor"><i class="cheia"></i><i class="cheia"></i><i class="cheia"></i><i class="cheia"></i><i></i></span> Humor 4</span><span class="par-sono">7h50 de sono entre uma e outra</span></li>
+            </ol>
+            <p class="mock-insight" aria-hidden="true">Depois de noites com 7h ou mais de sono, seu humor ao acordar foi <b>4,0</b>. Com menos de 7h, foi <b>2,0</b>.</p>
+          </div>
+        </div>
+
+        <!-- Aba: Relaxar -->
+        <div class="recurso-painel" role="tabpanel" id="painel-relaxar" aria-labelledby="aba-relaxar" tabindex="0" hidden>
+          <div class="recurso-texto">
+            <h3>Desacelere em poucos minutos</h3>
+            <p>Quando a cabeça não desliga, comece pelo corpo: respire no ritmo de uma animação suave e deixe sons calmos tocando enquanto se prepara para dormir.</p>
+            <ul class="lista-check">
+              <li><svg class="ic" aria-hidden="true"><use href="#ic-check"></use></svg>Respiração 4-7-8, quadrada e 4-6</li>
+              <li><svg class="ic" aria-hidden="true"><use href="#ic-check"></use></svg>Piano, chuva, mar e ruído marrom</li>
+              <li><svg class="ic" aria-hidden="true"><use href="#ic-check"></use></svg>Misture até 3 sons e escolha por quanto tempo deixar tocando</li>
+            </ul>
+            <a class="link-seta" href="#relaxar">Experimentar agora, sem criar conta <svg class="ic" aria-hidden="true"><use href="#ic-seta"></use></svg></a>
+          </div>
+          <div class="mock mock-noite mock-relaxar" role="img" aria-label="Exemplo: círculo de respiração guiada e três sons misturados">
+            <div class="mock-resp" aria-hidden="true">
+              <span class="mock-bolha"></span>
+              <span class="mock-resp-texto"><b>Inspire</b><small>4</small></span>
+            </div>
+            <div class="mock-sons" aria-hidden="true">
+              <span class="mock-som"><b>Piano noturno</b><i style="--v: 70%"></i></span>
+              <span class="mock-som"><b>Chuva suave</b><i style="--v: 45%"></i></span>
+              <span class="mock-som"><b>Ondas do mar</b><i style="--v: 30%"></i></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Aba: Relatório -->
+        <div class="recurso-painel" role="tabpanel" id="painel-relatorio" aria-labelledby="aba-relatorio" tabindex="0" hidden>
+          <div class="recurso-texto">
+            <h3>Leve suas noites para a consulta</h3>
+            <p>Depois de algumas semanas anotando, o relatório junta o seu sono e o seu humor num resumo para mostrar ao médico ou ao terapeuta.</p>
+            <ul class="lista-check">
+              <li><svg class="ic" aria-hidden="true"><use href="#ic-check"></use></svg>Últimos 30 dias, 90 dias ou todo o histórico</li>
+              <li><svg class="ic" aria-hidden="true"><use href="#ic-check"></use></svg>PDF pronto para imprimir ou mandar por mensagem</li>
+              <li><svg class="ic" aria-hidden="true"><use href="#ic-check"></use></svg>Planilha (CSV) que abre no Excel e no Google Planilhas</li>
+            </ul>
+            <a class="link-seta" href="#perfil" data-cta data-destino="perfil" data-texto-logado="Gerar meu relatório">Gerar meu relatório <svg class="ic" aria-hidden="true"><use href="#ic-seta"></use></svg></a>
+          </div>
+          <div class="mock mock-papel" role="img" aria-label="Exemplo de relatório de sono com resumo das médias e uma tabela de noites">
+            <div aria-hidden="true">
+              <span class="papel-selo">Ritmo · Relatório de sono</span>
+              <strong class="papel-nome">Últimos 30 dias</strong>
+              <div class="papel-resumo">
+                <span><small>Sono médio</small><b>7h12</b></span>
+                <span><small>Deitar</small><b>23:20</b></span>
+                <span><small>Eficiência</small><b>93%</b></span>
+                <span><small>Humor</small><b>3,8</b></span>
+              </div>
+              <div class="papel-linhas">
+                <span><i>seg, 16</i><i>23:10</i><i>07:00</i><i>7h35</i></span>
+                <span><i>dom, 15</i><i>23:40</i><i>07:05</i><i>7h00</i></span>
+                <span><i>sáb, 14</i><i>00:50</i><i>06:30</i><i>5h00</i></span>
+              </div>
+              <div class="papel-formatos"><span>PDF</span><span>CSV</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="ponte revelar"><span>Cada parte tem um efeito no seu dia a dia.</span> <a class="link-seta" href="#motivos">Veja o que muda na prática <svg class="ic" aria-hidden="true"><use href="#ic-seta"></use></svg></a></p>
+    </div>
+  </section>
+
+  <!-- SEÇÃO: MOTIVOS PARA USAR. Cada .motivo é um cartão; copie um bloco para adicionar outro. -->
+  <section class="section secao-tinta" id="motivos" aria-labelledby="motivos-titulo">
+    <div class="container">
+      <div class="section-head centro revelar">
+        <span class="eyebrow">O que muda na sua vida</span>
+        <h2 id="motivos-titulo">O que muda no seu dia a dia</h2>
+        <p>Dormir bem começa cedo, no jeito como você monta o dia. Com compromissos, cansaço e sono no mesmo lugar, fica mais fácil escolher o que cabe nele.</p>
+      </div>
+
+      <div class="motivos">
+        <article class="motivo revelar">
+          <span class="motivo-icone" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2.5" /><circle cx="12" cy="12" r="2.5" /><circle cx="19" cy="12" r="2.5" /></svg></span>
+          <h3>Sono na medida do seu dia</h3>
+          <p>Cada compromisso pesa de um jeito, do leve ao pesado. Dias mais puxados pedem mais horas de descanso, e o Ritmo faz essa conta por você.</p>
+        </article>
+        <article class="motivo revelar">
+          <span class="motivo-icone" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3" /><path d="M3 10h18M8 3v4M16 3v4" /></svg></span>
+          <h3>Sua semana num só lugar</h3>
+          <p>O que se repete todo dia, em certos dias da semana ou uma vez por mês, e o que acontece uma vez só: tudo aparece no calendário, com o peso de cada dia.</p>
+        </article>
+        <article class="motivo revelar">
+          <span class="motivo-icone" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg></span>
+          <h3>Diário rápido e sequência</h3>
+          <p>Contar como dormiu leva menos de um minuto. A sequência mostra a sua constância, e os dias de descanso planejados pausam a contagem em vez de zerar.</p>
+        </article>
+        <article class="motivo revelar">
+          <span class="motivo-icone" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12" /><circle cx="6" cy="18" r="3" /><circle cx="17" cy="16" r="3" /></svg></span>
+          <h3>Um momento para desacelerar</h3>
+          <p>Na página Relaxar, você respira no ritmo de uma animação suave, mistura piano, chuva e mar e escolhe por quanto tempo deixar tocando.</p>
+        </article>
+        <article class="motivo revelar">
+          <span class="motivo-icone" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z" /></svg></span>
+          <h3>Rotina mínima para os dias difíceis</h3>
+          <p>Tem dia que não dá. Ligue a rotina mínima e o Ritmo esconde o secundário, deixando só o básico: água, um horário mínimo de sono e um ritual curto.</p>
+        </article>
+        <article class="motivo revelar">
+          <span class="motivo-icone" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" /></svg></span>
+          <h3>Do jeito que você prefere</h3>
+          <p>Modo claro ou escuro, uma cor para cada compromisso e dicas de descanso que você liga e desliga quando quiser.</p>
+        </article>
+      </div>
+      <p class="ponte revelar"><span>Parece muita coisa? Na prática, começar é simples.</span> <a class="link-seta" href="#como-funciona">São só três passos <svg class="ic" aria-hidden="true"><use href="#ic-seta"></use></svg></a></p>
+    </div>
+  </section>
+
+  <!-- SEÇÃO: COMO FUNCIONA. Cada .step é um passo; copie um bloco para adicionar outro. -->
+  <section class="section" id="como-funciona" aria-labelledby="como-titulo">
+    <div class="container">
+      <div class="section-head centro revelar">
+        <span class="eyebrow">Como começar</span>
+        <h2 id="como-titulo">Como começar, em três passos</h2>
+        <p>Não precisa mudar tudo de uma vez. Em poucos minutos você monta o dia e já sabe a que horas deitar.</p>
+      </div>
+
+      <div class="steps">
+        <article class="step revelar">
+          <div class="step-num">1</div>
+          <h3>Crie sua conta</h3>
+          <p>Nome, e-mail e uma senha. Leva menos de um minuto, e tudo o que você anotar fica guardado na sua conta.</p>
+        </article>
+        <article class="step revelar">
+          <div class="step-num">2</div>
+          <h3>Anote seus compromissos</h3>
+          <p>Dê um nome e um horário, diga quando se repete (todo dia, em dias da semana, no mês ou uma vez só), escolha uma cor e conte o quanto aquilo cansa.</p>
+          <ul class="legenda-esforco">
+            <li><span class="esforco" data-nivel="1" aria-hidden="true"><span class="bola"></span><span class="bola"></span><span class="bola"></span></span> Esforço leve</li>
+            <li><span class="esforco" data-nivel="2" aria-hidden="true"><span class="bola"></span><span class="bola"></span><span class="bola"></span></span> Esforço médio</li>
+            <li><span class="esforco" data-nivel="3" aria-hidden="true"><span class="bola"></span><span class="bola"></span><span class="bola"></span></span> Esforço pesado</li>
+          </ul>
+        </article>
+        <article class="step revelar">
+          <div class="step-num">3</div>
+          <h3>Cuide das suas noites</h3>
+          <p>Na página Sono, veja a que horas deitar e conte como dormiu em segundos. Em Meu perfil, acompanhe como as semanas evoluem.</p>
+        </article>
+      </div>
+      <div class="centro-cta revelar">
+        <a class="btn" href="#rotina" data-cta data-texto-logado="Abrir minha rotina">Começar agora</a>
+        <span>Sem instalar nada: funciona direto no navegador.</span>
+      </div>
+      <p class="ponte revelar"><span>Quer sentir na prática antes de criar a conta?</span> <a class="link-seta" href="#calculadora">Faça um teste rápido <svg class="ic" aria-hidden="true"><use href="#ic-seta"></use></svg></a></p>
+    </div>
+  </section>
+
+  <!-- SEÇÃO: CALCULADORA RÁPIDA DE SONO (lógica em SLEEP_SETTINGS). Funciona sem conta. -->
+  <section class="section" id="calculadora" aria-labelledby="calc-titulo">
+    <div class="container">
+      <div class="sleep-box revelar">
+        <div class="calc-grid">
+          <div>
+            <span class="eyebrow">Teste agora, sem cadastro</span>
+            <h2 id="calc-titulo">A que horas eu deveria dormir?</h2>
+            <p>Diga a que horas você precisa acordar e veja boas opções para deitar. A conta usa ciclos de sono de 90 minutos e uns 15 minutos para você pegar no sono.</p>
+            <p class="note">É uma estimativa geral e não substitui a orientação de um profissional de saúde.</p>
+          </div>
+          <div>
+            <div class="field">
+              <label for="hora-acordar">Preciso acordar às</label>
+              <input type="time" id="hora-acordar" value="07:00" />
+            </div>
+            <ul class="results" id="resultados" aria-live="polite"></ul>
+            <p class="calc-cta">Esse cálculo é o mesmo para qualquer pessoa. Quer um horário que leve em conta os seus compromissos? <a href="#rotina" data-cta data-texto-logado="Veja na sua rotina">Crie sua conta</a>.</p>
+          </div>
+        </div>
+      </div>
+      <p class="ponte revelar"><span>E cada pessoa tem um dia bem diferente da outra.</span> <a class="link-seta" href="#para-quem">Veja para quem o Ritmo foi pensado <svg class="ic" aria-hidden="true"><use href="#ic-seta"></use></svg></a></p>
+    </div>
+  </section>
+
+  <!-- SEÇÃO: PARA QUEM É. Perfis de uso com o recurso que mais ajuda cada um. -->
+  <section class="section secao-tinta" id="para-quem" aria-labelledby="para-quem-titulo">
+    <div class="container">
+      <div class="section-head centro revelar">
+        <span class="eyebrow">Para quem é</span>
+        <h2 id="para-quem-titulo">Para rotinas que nem sempre saem como planejado</h2>
+        <p>Se o seu dia quase nunca sai como planejado, veja como o Ritmo ajuda em rotinas bem diferentes.</p>
+      </div>
+      <div class="perfis-uso">
+        <article class="perfil-uso revelar">
+          <span class="perfil-uso-icone" aria-hidden="true"><svg class="ic"><use href="#ic-livro"></use></svg></span>
+          <h3>Quem estuda e trabalha</h3>
+          <p>Jornada dupla, provas e prazos apertados. Nos dias mais puxados, a rotina mínima segura as pontas sem você largar tudo.</p>
+          <span class="tag-recurso">Rotina mínima</span>
+        </article>
+        <article class="perfil-uso revelar">
+          <span class="perfil-uso-icone" aria-hidden="true"><svg class="ic"><use href="#ic-raio"></use></svg></span>
+          <h3>Quem treina ou tem um dia físico</h3>
+          <p>Treino e trabalho pesado cansam o corpo. O Ritmo aumenta o sono recomendado e adianta a hora de deitar.</p>
+          <span class="tag-recurso">Esforço por evento</span>
+        </article>
+        <article class="perfil-uso revelar">
+          <span class="perfil-uso-icone" aria-hidden="true"><svg class="ic"><use href="#ic-onda"></use></svg></span>
+          <h3>Quem deita e não desliga</h3>
+          <p>O corpo está cansado, mas a mente segue acelerada. Check-in emocional, ritual de 60 minutos e respiração guiada ajudam a cabeça a acompanhar o corpo.</p>
+          <span class="tag-recurso">Check-in emocional</span>
+        </article>
+        <article class="perfil-uso revelar">
+          <span class="perfil-uso-icone" aria-hidden="true"><svg class="ic"><use href="#ic-prancheta"></use></svg></span>
+          <h3>Quem faz acompanhamento de saúde</h3>
+          <p>Leve um relatório claro das suas noites para o médico ou o terapeuta, em PDF ou planilha.</p>
+          <span class="tag-recurso">Relatório de sono</span>
+        </article>
+      </div>
+      <p class="ponte revelar"><span>Talvez você já tente se organizar com o despertador ou uma planilha.</span> <a class="link-seta" href="#comparar">Veja a diferença <svg class="ic" aria-hidden="true"><use href="#ic-seta"></use></svg></a></p>
+    </div>
+  </section>
+
+  <!-- SEÇÃO: COMPARAÇÃO. Cada célula tem ícone e texto (a cor nunca é a única pista). -->
+  <section class="section" id="comparar" aria-labelledby="comparar-titulo">
+    <div class="container">
+      <div class="section-head centro revelar">
+        <span class="eyebrow">Por que não só o despertador?</span>
+        <h2 id="comparar-titulo">Ritmo, alarme ou planilha?</h2>
+        <p>O despertador só acorda você, e a planilha só guarda números. O Ritmo junta as duas coisas e ainda faz as contas no seu lugar.</p>
+      </div>
+      <div class="tabela-comparar-rolagem revelar">
+        <table class="tabela-comparar">
+          <caption class="sr-only">Comparação entre o Ritmo, o alarme do celular e uma planilha ou caderno</caption>
+          <thead>
+            <tr><th scope="col">Recurso</th><th scope="col" class="col-ritmo">Ritmo</th><th scope="col">Alarme do celular</th><th scope="col">Planilha ou caderno</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Hora de deitar calculada pelo esforço do dia</th><td class="col-ritmo sim"><svg class="ic" aria-hidden="true"><use href="#ic-check"></use></svg>Sim</td><td class="nao"><svg class="ic" aria-hidden="true"><use href="#ic-traco"></use></svg>Não</td><td class="nao"><svg class="ic" aria-hidden="true"><use href="#ic-traco"></use></svg>Não</td></tr>
+            <tr><th scope="row">Agenda com esforço e calendário</th><td class="col-ritmo sim"><svg class="ic" aria-hidden="true"><use href="#ic-check"></use></svg>Sim</td><td class="nao"><svg class="ic" aria-hidden="true"><use href="#ic-traco"></use></svg>Não</td><td class="parcial"><svg class="ic" aria-hidden="true"><use href="#ic-parcial"></use></svg>Manual</td></tr>
+            <tr><th scope="row">Diário de sono em menos de 1 minuto</th><td class="col-ritmo sim"><svg class="ic" aria-hidden="true"><use href="#ic-check"></use></svg>Sim</td><td class="nao"><svg class="ic" aria-hidden="true"><use href="#ic-traco"></use></svg>Não</td><td class="parcial"><svg class="ic" aria-hidden="true"><use href="#ic-parcial"></use></svg>Manual</td></tr>
+            <tr><th scope="row">Médias e gráficos automáticos</th><td class="col-ritmo sim"><svg class="ic" aria-hidden="true"><use href="#ic-check"></use></svg>Sim</td><td class="nao"><svg class="ic" aria-hidden="true"><use href="#ic-traco"></use></svg>Não</td><td class="parcial"><svg class="ic" aria-hidden="true"><use href="#ic-parcial"></use></svg>Se você montar</td></tr>
+            <tr><th scope="row">Aviso para começar a desacelerar</th><td class="col-ritmo sim"><svg class="ic" aria-hidden="true"><use href="#ic-check"></use></svg>Ritual de 60 min</td><td class="parcial"><svg class="ic" aria-hidden="true"><use href="#ic-parcial"></use></svg>Lembrete simples</td><td class="nao"><svg class="ic" aria-hidden="true"><use href="#ic-traco"></use></svg>Não</td></tr>
+            <tr><th scope="row">Check-in emocional antes e depois do sono</th><td class="col-ritmo sim"><svg class="ic" aria-hidden="true"><use href="#ic-check"></use></svg>Sim</td><td class="nao"><svg class="ic" aria-hidden="true"><use href="#ic-traco"></use></svg>Não</td><td class="parcial"><svg class="ic" aria-hidden="true"><use href="#ic-parcial"></use></svg>Manual</td></tr>
+            <tr><th scope="row">Respiração guiada e sons para relaxar</th><td class="col-ritmo sim"><svg class="ic" aria-hidden="true"><use href="#ic-check"></use></svg>Sim</td><td class="nao"><svg class="ic" aria-hidden="true"><use href="#ic-traco"></use></svg>Não</td><td class="nao"><svg class="ic" aria-hidden="true"><use href="#ic-traco"></use></svg>Não</td></tr>
+            <tr><th scope="row">Relatório para levar à consulta</th><td class="col-ritmo sim"><svg class="ic" aria-hidden="true"><use href="#ic-check"></use></svg>PDF e CSV</td><td class="nao"><svg class="ic" aria-hidden="true"><use href="#ic-traco"></use></svg>Não</td><td class="parcial"><svg class="ic" aria-hidden="true"><use href="#ic-parcial"></use></svg>Manual</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="dica-deslizar" aria-hidden="true">Deslize a tabela para o lado para ver tudo →</p>
+      <p class="ponte revelar"><span>Dá para usar o Ritmo como um app no celular.</span> <a class="link-seta" href="#instalar">Veja como instalar <svg class="ic" aria-hidden="true"><use href="#ic-seta"></use></svg></a></p>
+    </div>
+  </section>
+
+  <!-- SEÇÃO: INSTALAR NO CELULAR. Os passos de cada aparelho vêm de PASSOS_INSTALACAO, no script;
+       o botão "Instalar" só aparece quando o navegador oferece a instalação em um toque. -->
+  <section class="section secao-tinta" id="instalar" aria-labelledby="instalar-titulo">
+    <div class="container instalar-grid">
+      <div class="revelar">
+        <span class="eyebrow">App no celular</span>
+        <h2 id="instalar-titulo">Leve o Ritmo no bolso</h2>
+        <p class="instalar-lead">Instale o Ritmo na tela inicial e abra como qualquer aplicativo: com ícone próprio, em tela cheia e sem passar pela loja.</p>
+        <ul class="lista-check">
+          <li><svg class="ic" aria-hidden="true"><use href="#ic-check"></use></svg>Abre em um toque, direto na sua rotina</li>
+          <li><svg class="ic" aria-hidden="true"><use href="#ic-check"></use></svg>Tela cheia, sem a barra do navegador</li>
+          <li><svg class="ic" aria-hidden="true"><use href="#ic-check"></use></svg>Quase não ocupa espaço no celular</li>
+          <li><svg class="ic" aria-hidden="true"><use href="#ic-check"></use></svg>Funciona sem internet e atualiza sozinho quando a conexão volta</li>
+        </ul>
+
+        <div class="instalar-caixa" id="instalar-caixa">
+          <div class="instalar-topo">
+            <img class="instalar-icone" src="icons/icon-192.png" alt="" width="52" height="52" />
+            <p><strong>Ritmo</strong><span id="instalar-status">Rotina e sono</span></p>
+            <button class="btn" type="button" id="btn-instalar" data-instalar hidden>Instalar</button>
+          </div>
+          <div class="recursos-abas abas-instalar" role="tablist" aria-label="Como instalar em cada aparelho" data-abas>
+            <button type="button" role="tab" id="aba-inst-android" aria-controls="painel-inst-android" aria-selected="true">Android</button>
+            <button type="button" role="tab" id="aba-inst-ios" aria-controls="painel-inst-ios" aria-selected="false" tabindex="-1">iPhone</button>
+            <button type="button" role="tab" id="aba-inst-computador" aria-controls="painel-inst-computador" aria-selected="false" tabindex="-1">Computador</button>
+          </div>
+          <div role="tabpanel" id="painel-inst-android" aria-labelledby="aba-inst-android" data-passos="android" tabindex="0"></div>
+          <div role="tabpanel" id="painel-inst-ios" aria-labelledby="aba-inst-ios" data-passos="ios" tabindex="0" hidden></div>
+          <div role="tabpanel" id="painel-inst-computador" aria-labelledby="aba-inst-computador" data-passos="computador" tabindex="0" hidden></div>
+        </div>
+      </div>
+
+      <!-- Ilustração: tela inicial de um celular com o ícone do Ritmo (os outros ícones são genéricos) -->
+      <div class="celular revelar" role="img" aria-label="Ilustração: o ícone do Ritmo na tela inicial de um celular">
+        <div class="celular-tela" aria-hidden="true">
+          <div class="celular-status"><b>22:00</b><span></span></div>
+          <div class="celular-grade">
+            <i></i><i></i><i></i><i></i>
+            <i></i><i></i><i></i><i></i>
+            <i></i><i></i><i></i>
+            <span class="celular-app"><img src="icons/icon-192.png" alt="" width="56" height="56" /><small>Ritmo</small></span>
+          </div>
+          <div class="celular-dock"><i></i><i></i><i></i><i></i></div>
+        </div>
+      </div>
+    </div>
+    <div class="container">
+      <p class="ponte revelar"><span>Ainda ficou alguma pergunta no ar?</span> <a class="link-seta" href="#perguntas">Veja as respostas <svg class="ic" aria-hidden="true"><use href="#ic-seta"></use></svg></a></p>
+    </div>
+  </section>
+
+  <!-- SEÇÃO: PERGUNTAS FREQUENTES. Cada <details> é uma pergunta; copie um bloco para adicionar outra. -->
+  <section class="section" id="perguntas" aria-labelledby="perguntas-titulo">
+    <div class="container faq-grid">
+      <div class="section-head revelar">
+        <span class="eyebrow">Perguntas frequentes</span>
+        <h2 id="perguntas-titulo">Perguntas frequentes</h2>
+        <p>As dúvidas que mais aparecem, com respostas curtas.</p>
+        <a class="btn btn-ghost" href="#rotina" data-cta data-texto-logado="Abrir minha rotina">Criar minha conta</a>
+      </div>
+      <div class="faq revelar">
+        <details class="faq-item">
+          <summary>Preciso baixar um aplicativo na loja?</summary>
+          <div class="faq-resposta"><p>Não. O Ritmo funciona no navegador do celular e do computador. Se quiser, dá para instalar na tela inicial em poucos toques, e ele abre como um app, com ícone próprio e em tela cheia. O passo a passo está em Leve o Ritmo no bolso, um pouco mais acima.</p></div>
+        </details>
+        <details class="faq-item">
+          <summary>Como o Ritmo calcula o sono recomendado?</summary>
+          <div class="faq-resposta"><p>A conta começa em 7 horas e soma 5 minutos por compromisso leve, 10 por médio e 20 por pesado, sempre entre 7 e 9 horas, a faixa indicada para adultos. Para a hora de deitar, o Ritmo ainda reserva uns 15 minutos para você pegar no sono.</p></div>
+        </details>
+        <details class="faq-item">
+          <summary>Preciso cadastrar tudo o que faço no dia?</summary>
+          <div class="faq-resposta"><p>Não. Comece pelos compromissos principais, ou carregue a rotina de exemplo e vá ajustando. Nos dias de sobrecarga, a rotina mínima mostra só o básico.</p></div>
+        </details>
+        <details class="faq-item">
+          <summary>E se eu esquecer de registrar uma noite?</summary>
+          <div class="faq-resposta"><p>Acontece com todo mundo. Você pode registrar depois, e os dias de descanso planejados (até dois por semana) pausam a sua sequência em vez de zerar.</p></div>
+        </details>
+        <details class="faq-item">
+          <summary>Funciona sem internet?</summary>
+          <div class="faq-resposta"><p>Funciona. Depois de entrar uma vez, você abre o Ritmo, vê a sua rotina e anota compromissos, noites e check-ins mesmo sem conexão. Tudo fica guardado no aparelho e vai sozinho para a sua conta quando a internet voltar. Só entrar, criar a conta e excluí-la precisam de conexão.</p></div>
+        </details>
+        <details class="faq-item">
+          <summary>Meus dados ficam seguros?</summary>
+          <div class="faq-resposta"><p>Ficam. O Ritmo segue a Lei Geral de Proteção de Dados (LGPD, Lei nº 13.709/2018), que protege as suas informações pessoais e garante os seus direitos sobre elas: saber quais dados estão guardados, ter acesso a eles, corrigir o que estiver errado, levar uma cópia e pedir que sejam apagados a qualquer momento.</p></div>
+        </details>
+        <details class="faq-item">
+          <summary>Funciona com relógio inteligente ou anel de sono?</summary>
+          <div class="faq-resposta"><p>Ainda não, mas está nos planos. A base para trazer as noites do Apple Health, do Google Fit, da Garmin e do Oura já está pronta, e essas conexões vão chegar aos poucos. Por enquanto, o registro é manual e leva menos de um minuto.</p></div>
+        </details>
+        <details class="faq-item">
+          <summary>O Ritmo substitui um médico?</summary>
+          <div class="faq-resposta"><p>Não. O Ritmo dá estimativas e ajuda você a enxergar os seus hábitos. Se o sono ruim continuar, procure um profissional de saúde, e leve o relatório em PDF para ajudar na conversa.</p></div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- SEÇÃO: CHAMADA FINAL -->
+  <section class="section" aria-labelledby="cta-final-titulo">
+    <div class="container">
+      <div class="cta-band revelar">
+        <span class="eyebrow eyebrow-claro">Sua próxima noite começa agora</span>
+        <h2 id="cta-final-titulo">Descubra hoje a que horas você deveria deitar</h2>
+        <p>Crie sua conta, carregue a rotina de exemplo e veja a que horas deitar hoje. Leva menos de um minuto.</p>
+        <div class="cta-row cta-centro">
+          <a class="btn" href="#rotina" data-cta data-texto-logado="Abrir minha rotina">Criar minha conta</a>
+          <a class="btn btn-contorno" href="#calculadora">Testar a calculadora</a>
+        </div>
+        <ul class="selos selos-claro">
+          <li><svg class="ic" aria-hidden="true"><use href="#ic-check"></use></svg>Celular e computador</li>
+          <li><svg class="ic" aria-hidden="true"><use href="#ic-check"></use></svg>Exporte ou exclua quando quiser</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<!-- =====================================================
+     PÁGINA: MINHA ROTINA (abre em #rotina; exige login)
+     ===================================================== -->
+<div id="view-rotina" hidden>
+  <section class="rotina">
+    <div class="container">
+
+      <!-- Enquanto conecta ao banco de dados: esqueleto da página em React (js/esqueleto.js);
+           sem React, fica só o texto -->
+      <div class="carregando" id="rotina-carregando" role="status" aria-busy="true">
+        <p class="carregando-texto">Carregando sua rotina…</p>
+        <div class="esqueleto-raiz" data-esqueleto="rotina"></div>
+      </div>
+
+      <!-- Estado sem login -->
+      <div class="cartao bloqueio" id="rotina-bloqueio" hidden>
+        <h1>Minha rotina</h1>
+        <p>Entre na sua conta para anotar os seus compromissos e descobrir quantas horas de sono o seu dia pede.</p>
+        <div class="cta-row">
+          <button class="btn" type="button" data-abrir="entrar">Entrar</button>
+          <button class="btn btn-ghost" type="button" data-abrir="criar">Criar conta</button>
+        </div>
+      </div>
+
+      <!-- Aplicativo (com login) -->
+      <div id="rotina-app" hidden>
+        <div class="pagina-topo">
+          <div>
+            <span class="eyebrow">Minha rotina</span>
+            <h1 id="rotina-saudacao">Olá!</h1>
+            <p class="lead">Seu dia, dividido em manhã, tarde e noite. Quando estiver puxado demais, ligue a rotina mínima e fique só com o básico.</p>
+          </div>
+          <!-- Modo rotina mínima: vale só para o dia de hoje (salvo em checkins_diarios.modo_minimo) -->
+          <button class="btn btn-ghost btn-small btn-minimo" type="button" id="btn-minimo" aria-pressed="false">Modo rotina mínima</button>
+        </div>
+        <p class="aviso-modo" id="aviso-modo" hidden></p>
+
+        <!-- INÍCIO DO APP (só no celular): status do dia, 3 números, 2 atalhos e o ritual.
+             Preenchido em renderizarAppInicio(), com os mesmos cálculos do resto do site. -->
+        <div class="app-inicio" id="app-inicio">
+          <button class="app-status" type="button" id="app-status">
+            <svg class="app-ic" data-icone="ritual" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" /></svg>
+            <svg class="app-ic" data-icone="minimo" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7.5" width="16" height="9" rx="2.5" /><path d="M21.5 10.5v3M6.5 10.5v3" /></svg>
+            <span class="app-status-texto"><strong id="app-status-titulo">Ritual noturno</strong><span id="app-status-sub">60 min</span></span>
+            <svg class="app-ic" data-seta viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+          </button>
+          <dl class="app-metricas">
+            <div class="app-metrica">
+              <svg class="app-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" /></svg>
+              <dt>Deitar às</dt>
+              <dd id="app-deitar">—</dd>
+            </div>
+            <div class="app-metrica">
+              <svg class="app-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c.8 3.2 5 5.4 5 10.2A5 5 0 0 1 7 13.5c0-2.4 1.3-4 2.6-5.1.2 1.7 1.1 2.8 2.4 3.2-.4-3.1-.6-5.6 0-8.6z" /></svg>
+              <dt>Sequência</dt>
+              <dd id="app-sequencia">0</dd>
+            </div>
+            <div class="app-metrica">
+              <svg class="app-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></svg>
+              <dt>Sono ideal</dt>
+              <dd id="app-sono">—</dd>
+            </div>
+          </dl>
+          <div class="app-atalhos">
+            <button class="app-pilula" type="button" id="app-minimo" aria-pressed="false"><svg class="app-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7.5" width="16" height="9" rx="2.5" /><path d="M21.5 10.5v3M6.5 10.5v3" /></svg><span>Rotina mínima</span></button>
+            <button class="app-pilula" type="button" id="app-relatorio"><svg class="app-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-10A.5.5 0 0 1 7 20z" /><path d="M14 3.5v4h4M10 12h5M10 16h5" /></svg><span>Relatório</span></button>
+          </div>
+          <button class="app-cta" type="button" data-ir-ritual><svg class="app-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="none" /></svg><span>Iniciar ritual noturno</span></button>
+        </div>
+
+        <!-- SEÇÃO: AVISO E BÁSICO DO DIA NO MODO ROTINA MÍNIMA (montado em renderizarBasico) -->
+        <div class="banner-minimo" id="banner-minimo" hidden>
+          <div>
+            <strong>Dia de sobrecarga</strong>
+            <p>Hoje o Ritmo mostra só o básico: água, um horário mínimo de sono, um ritual curto e os eventos que você marcou como essenciais.</p>
+          </div>
+          <button class="btn btn-small" type="button" data-alternar-minimo>Voltar à rotina completa</button>
+        </div>
+        <div class="basico-hoje" id="basico-hoje" hidden></div>
+
+        <!-- DIA, CALENDÁRIO, EVENTOS E NOVO EVENTO (grade da seção 35 do CSS).
+             No computador (1024px ou mais): o dia na largura toda; embaixo, o formulário de novo
+             evento ao lado de todos os eventos (a lista rola dentro do cartão); por fim o calendário.
+             No celular fica tudo numa coluna, na ordem do HTML: o dia, o calendário logo abaixo e
+             todos os eventos. O formulário só aparece pelo botão +. -->
+        <div class="rotina-layout">
+          <!-- SEÇÃO: HOJE POR PERÍODO (Manhã, Tarde, Noite e ritual de desaceleração; montada em renderizarHoje) -->
+          <section class="hoje" aria-labelledby="titulo-hoje">
+            <div class="secao-topo">
+              <div>
+                <h2 id="titulo-hoje">Hoje</h2>
+                <p class="secao-sub" id="hoje-sub"></p>
+              </div>
+              <button class="btn btn-ghost btn-small" type="button" data-dicas>Dicas de descanso</button>
+            </div>
+            <div class="periodos" id="periodos"></div>
+          </section>
+
+          <!-- SEÇÃO: CALENDÁRIO (toque num dia para ver os eventos e o esforço) -->
+          <section class="cartao calendario" aria-labelledby="titulo-calendario">
+            <div class="cal-topo">
+              <h2 id="titulo-calendario">Calendário</h2>
+              <div class="cal-nav">
+                <button class="botao-redondo" type="button" id="cal-anterior" aria-label="Mês anterior">‹</button>
+                <span class="cal-mes" id="cal-mes" aria-live="polite"></span>
+                <button class="botao-redondo" type="button" id="cal-proximo" aria-label="Próximo mês">›</button>
+                <button class="btn btn-ghost btn-small" type="button" id="cal-hoje">Hoje</button>
+              </div>
+            </div>
+            <p class="secao-sub ponte-interna">O mês inteiro de uma vez. Toque num dia para ver os eventos dele e o quanto ele pesa.</p>
+            <div class="cal-layout">
+              <div>
+                <div class="cal-semana" aria-hidden="true">
+                  <span>Dom</span><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span>
+                </div>
+                <div class="cal-grade" id="cal-grade"></div>
+                <ul class="cal-legenda" aria-label="Legenda do esforço do dia">
+                  <li style="--faixa: var(--esforco-1)">Dia leve</li>
+                  <li style="--faixa: var(--esforco-2)">Dia moderado</li>
+                  <li style="--faixa: var(--esforco-3)">Dia intenso</li>
+                </ul>
+              </div>
+              <div class="dia-detalhe" aria-live="polite">
+                <h3 id="dia-titulo"></h3>
+                <dl class="dia-resumo" id="dia-resumo"></dl>
+                <ol class="agenda sem-acoes" id="dia-lista"></ol>
+                <p class="dia-vazio" id="dia-vazio" hidden>Dia livre, sem eventos marcados.</p>
+              </div>
+            </div>
+          </section>
+
+          <!-- SEÇÃO: TODOS OS EVENTOS CADASTRADOS -->
+          <section class="cartao cartao-agenda" aria-labelledby="titulo-agenda">
+            <div class="agenda-topo">
+              <h2 id="titulo-agenda">Todos os eventos</h2>
+              <span class="agenda-total" id="agenda-total"></span>
+            </div>
+            <div class="agenda-corpo">
+              <ol class="agenda" id="agenda"></ol>
+              <div class="agenda-vazia" id="agenda-vazia" hidden>
+                <span class="esforco" data-nivel="0" aria-hidden="true"><span class="bola"></span><span class="bola"></span><span class="bola"></span></span>
+                <p>Sua agenda ainda está vazia. Adicione o primeiro evento no formulário ou carregue uma rotina de exemplo para ver como tudo funciona.</p>
+                <button class="btn btn-ghost" type="button" id="btn-exemplo">Carregar rotina de exemplo</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- SEÇÃO: FORMULÁRIO DE NOVO EVENTO -->
+          <section class="cartao cartao-novo-evento" aria-labelledby="titulo-novo">
+            <h2 id="titulo-novo">Novo evento</h2>
+            <p class="secao-sub">Diga também o quanto cada evento cansa. É daí que sai a sua hora de deitar.</p>
+            <form class="form-evento" id="form-evento" novalidate>
+              <label class="campo">
+                <span>Nome do evento</span>
+                <input type="text" id="ev-nome" name="nome" maxlength="40" placeholder="Ex.: Academia" autocomplete="off" />
+              </label>
+
+              <!-- Início e fim: horario e horario_fim no banco. Terminar antes do início = termina no dia seguinte -->
+              <div class="campo campo-horarios">
+                <div class="linha-campos">
+                  <label class="campo">
+                    <span>Começa às</span>
+                    <input type="time" id="ev-horario" name="horario" />
+                  </label>
+                  <label class="campo">
+                    <span>Termina às</span>
+                    <input type="time" id="ev-horario-fim" name="horarioFim" />
+                  </label>
+                </div>
+                <p class="dica" id="ev-duracao" aria-live="polite">Marque também quando o evento acaba, para o Ritmo saber se ele invade o seu horário de sono.</p>
+              </div>
+              <label class="campo campo-data">
+                <span id="rotulo-data">Começa em</span>
+                <input type="date" id="ev-data" name="data" />
+              </label>
+
+              <!-- Frequência: os valores batem com a coluna "frequencia" do banco -->
+              <fieldset class="campo">
+                <legend>Frequência</legend>
+                <div class="pilulas">
+                  <label class="pilula"><input type="radio" id="ev-freq-diaria" name="frequencia" value="diaria" checked /><span>Todo dia</span></label>
+                  <label class="pilula"><input type="radio" id="ev-freq-semanal" name="frequencia" value="semanal" /><span>Dias da semana</span></label>
+                  <label class="pilula"><input type="radio" id="ev-freq-mensal" name="frequencia" value="mensal" /><span>Mensal</span></label>
+                  <label class="pilula"><input type="radio" id="ev-freq-unica" name="frequencia" value="unica" /><span>Dia único</span></label>
+                </div>
+                <p class="dica" id="ev-freq-dica"></p>
+              </fieldset>
+
+              <!-- Só aparece em "Mensal". Dois jeitos de repetir no mês:
+                   - Dias do mês (dias_mes no banco: 1 a 31; 32 = último dia);
+                   - Dias da semana do mês (semanas_mes: 1ª a 4ª, 5 = última), que usa o mesmo
+                     seletor de dias da semana do evento semanal, logo abaixo. -->
+              <fieldset class="campo" id="campo-mensal" hidden>
+                <legend>Como o evento se repete no mês?</legend>
+                <div class="pilulas">
+                  <label class="pilula"><input type="radio" id="ev-mensal-dias" name="modo-mensal" value="dias" checked /><span>Dias do mês</span></label>
+                  <label class="pilula"><input type="radio" id="ev-mensal-semana" name="modo-mensal" value="semana" /><span>Dias da semana do mês</span></label>
+                </div>
+
+                <div class="mensal-bloco" id="mensal-dias">
+                  <div class="atalhos-dias" role="group" aria-label="Atalhos de dias do mês">
+                    <button type="button" class="atalho-dia" data-atalho-mes="inicio" aria-pressed="false">Início do mês</button>
+                    <button type="button" class="atalho-dia" data-atalho-mes="quinzenal" aria-pressed="false">Dias 1 e 15</button>
+                    <button type="button" class="atalho-dia" data-atalho-mes="ultimo" aria-pressed="false">Último dia</button>
+                  </div>
+                  <div class="dias-mes">
+                    <label class="dia-op"><input type="checkbox" id="ev-mes-1" name="dias-mes" value="1" aria-label="Dia 1" /><span>1</span></label>
+                    <label class="dia-op"><input type="checkbox" id="ev-mes-2" name="dias-mes" value="2" aria-label="Dia 2" /><span>2</span></label>
+                    <label class="dia-op"><input type="checkbox" id="ev-mes-3" name="dias-mes" value="3" aria-label="Dia 3" /><span>3</span></label>
+                    <label class="dia-op"><input type="checkbox" id="ev-mes-4" name="dias-mes" value="4" aria-label="Dia 4" /><span>4</span></label>
+                    <label class="dia-op"><input type="checkbox" id="ev-mes-5" name="dias-mes" value="5" aria-label="Dia 5" /><span>5</span></label>
+                    <label class="dia-op"><input type="checkbox" id="ev-mes-6" name="dias-mes" value="6" aria-label="Dia 6" /><span>6</span></label>
+                    <label class="dia-op"><input type="checkbox" id="ev-mes-7" name="dias-mes" value="7" aria-label="Dia 7" /><span>7</span></label>
+                    <label class="dia-op"><input type="checkbox" id="ev-mes-8" name="dias-mes" value="8" aria-label="Dia 8" /><span>8</span></label>
+                    <label class="dia-op"><input type="checkbox" id="ev-mes-9" name="dias-mes" value="9" aria-label="Dia 9" /><span>9</span></label>
+                    <label class="dia-op"><input type="checkbox" id="ev-mes-10" name="dias-mes" value="10" aria-label="Dia 10" /><span>10</span></label>
+                    <label class="dia-op"><input type="checkbox" id="ev-mes-11" name="dias-mes" value="11" aria-label="Dia 11" /><span>11</span></label>
+                    <label class="dia-op"><input type="checkbox" id="ev-mes-12" name="dias-mes" value="12" aria-label="Dia 12" /><span>12</span></label>
+                    <label class="dia-op"><input type="checkbox" id="ev-mes-13" name="dias-mes" value="13" aria-label="Dia 13" /><span>13</span></label>
+                    <label class="dia-op"><input type="checkbox" id="ev-mes-14" name="dias-mes" value="14" aria-label="Dia 14" /><span>14</span></label>
+                    <label class="dia-op"><input type="checkbox" id="ev-mes-15" name="dias-mes" value="15" aria-label="Dia 15" /><span>15</span></label>
+                    <label class="dia-op"><input type="checkbox" id="ev-mes-16" name="dias-mes" value="16" aria-label="Dia 16" /><span>16</span></label>
+                    <label class="dia-op"><input type="checkbox" id="ev-mes-17" name="dias-mes" value="17" aria-label="Dia 17" /><span>17</span></label>
+                    <label class="dia-op"><input type="checkbox" id="ev-mes-18" name="dias-mes" value="18" aria-label="Dia 18" /><span>18</span></label>
+                    <label class="dia-op"><input type="checkbox" id="ev-mes-19" name="dias-mes" value="19" aria-label="Dia 19" /><span>19</span></label>
+                    <label class="dia-op"><input type="checkbox" id="ev-mes-20" name="dias-mes" value="20" aria-label="Dia 20" /><span>20</span></label>
+                    <label class="dia-op"><input type="checkbox" id="ev-mes-21" name="dias-mes" value="21" aria-label="Dia 21" /><span>21</span></label>
+                    <label class="dia-op"><input type="checkbox" id="ev-mes-22" name="dias-mes" value="22" aria-label="Dia 22" /><span>22</span></label>
+                    <label class="dia-op"><input type="checkbox" id="ev-mes-23" name="dias-mes" value="23" aria-label="Dia 23" /><span>23</span></label>
+                    <label class="dia-op"><input type="checkbox" id="ev-mes-24" name="dias-mes" value="24" aria-label="Dia 24" /><span>24</span></label>
+                    <label class="dia-op"><input type="checkbox" id="ev-mes-25" name="dias-mes" value="25" aria-label="Dia 25" /><span>25</span></label>
+                    <label class="dia-op"><input type="checkbox" id="ev-mes-26" name="dias-mes" value="26" aria-label="Dia 26" /><span>26</span></label>
+                    <label class="dia-op"><input type="checkbox" id="ev-mes-27" name="dias-mes" value="27" aria-label="Dia 27" /><span>27</span></label>
+                    <label class="dia-op"><input type="checkbox" id="ev-mes-28" name="dias-mes" value="28" aria-label="Dia 28" /><span>28</span></label>
+                    <label class="dia-op"><input type="checkbox" id="ev-mes-29" name="dias-mes" value="29" aria-label="Dia 29" /><span>29</span></label>
+                    <label class="dia-op"><input type="checkbox" id="ev-mes-30" name="dias-mes" value="30" aria-label="Dia 30" /><span>30</span></label>
+                    <label class="dia-op"><input type="checkbox" id="ev-mes-31" name="dias-mes" value="31" aria-label="Dia 31" /><span>31</span></label>
+                    <label class="dia-op dia-ultimo"><input type="checkbox" id="ev-mes-32" name="dias-mes" value="32" aria-label="Último dia do mês" /><span>Último dia do mês</span></label>
+                  </div>
+                </div>
+
+                <div class="mensal-bloco" id="mensal-semana" hidden>
+                  <p class="rotulo-mensal" id="rotulo-semanas">Em quais semanas do mês?</p>
+                  <div class="semanas-mes" role="group" aria-labelledby="rotulo-semanas">
+                    <label class="dia-op"><input type="checkbox" id="ev-semana-1" name="semanas-mes" value="1" aria-label="1ª semana" /><span>1ª</span></label>
+                    <label class="dia-op"><input type="checkbox" id="ev-semana-2" name="semanas-mes" value="2" aria-label="2ª semana" /><span>2ª</span></label>
+                    <label class="dia-op"><input type="checkbox" id="ev-semana-3" name="semanas-mes" value="3" aria-label="3ª semana" /><span>3ª</span></label>
+                    <label class="dia-op"><input type="checkbox" id="ev-semana-4" name="semanas-mes" value="4" aria-label="4ª semana" /><span>4ª</span></label>
+                    <label class="dia-op"><input type="checkbox" id="ev-semana-5" name="semanas-mes" value="5" aria-label="Última semana" /><span>Última</span></label>
+                  </div>
+                  <p class="dica">A 1ª semana são os dias 1 a 7, a 2ª, os dias 8 a 14, e assim por diante. A última são os 7 últimos dias do mês.</p>
+                </div>
+                <p class="dica" id="ev-mensal-resumo" aria-live="polite"></p>
+              </fieldset>
+
+              <!-- Só aparece em "Dias da semana" (frequencia = semanal no banco). value: 0 = domingo ... 6 = sábado.
+                   Os atalhos marcam os dias de ATALHOS_DIAS; qualquer combinação de dias vale. -->
+              <fieldset class="campo" id="campo-dias" hidden>
+                <legend id="legenda-dias">Em quais dias o evento aparece?</legend>
+                <div class="atalhos-dias" role="group" aria-label="Atalhos de dias">
+                  <button type="button" class="atalho-dia" data-atalho-dias="uteis" aria-pressed="false">Dias úteis</button>
+                  <button type="button" class="atalho-dia" data-atalho-dias="fimDeSemana" aria-pressed="false">Fins de semana</button>
+                  <button type="button" class="atalho-dia" data-atalho-dias="todos" aria-pressed="false">Todos os dias</button>
+                </div>
+                <div class="dias-semana">
+                  <label class="dia-op"><input type="checkbox" id="ev-dia-1" name="dias" value="1" aria-label="Segunda-feira" /><span>Seg</span></label>
+                  <label class="dia-op"><input type="checkbox" id="ev-dia-2" name="dias" value="2" aria-label="Terça-feira" /><span>Ter</span></label>
+                  <label class="dia-op"><input type="checkbox" id="ev-dia-3" name="dias" value="3" aria-label="Quarta-feira" /><span>Qua</span></label>
+                  <label class="dia-op"><input type="checkbox" id="ev-dia-4" name="dias" value="4" aria-label="Quinta-feira" /><span>Qui</span></label>
+                  <label class="dia-op"><input type="checkbox" id="ev-dia-5" name="dias" value="5" aria-label="Sexta-feira" /><span>Sex</span></label>
+                  <label class="dia-op fim-semana"><input type="checkbox" id="ev-dia-6" name="dias" value="6" aria-label="Sábado" /><span>Sáb</span></label>
+                  <label class="dia-op fim-semana"><input type="checkbox" id="ev-dia-0" name="dias" value="0" aria-label="Domingo" /><span>Dom</span></label>
+                </div>
+                <p class="dica" id="ev-dias-resumo" aria-live="polite"></p>
+              </fieldset>
+
+              <fieldset class="campo">
+                <legend>Esforço que o evento exige</legend>
+                <div class="seletor-esforco" id="ev-esforco" data-nivel="1">
+                  <label class="op-esforco"><input type="radio" id="ev-esforco-1" name="esforco" value="1" checked /><span class="bola"></span>Leve</label>
+                  <label class="op-esforco"><input type="radio" id="ev-esforco-2" name="esforco" value="2" /><span class="bola"></span>Médio</label>
+                  <label class="op-esforco"><input type="radio" id="ev-esforco-3" name="esforco" value="3" /><span class="bola"></span>Pesado</label>
+                </div>
+              </fieldset>
+
+              <fieldset class="campo">
+                <legend>Cor de marcação</legend>
+                <!-- As cores prontas vêm de CORES_EVENTO e entram antes de "Outra" -->
+                <div class="cores" id="ev-cores">
+                  <label class="cor-livre" id="cor-livre"><input type="color" id="ev-cor" value="#9fb5c4" aria-label="Escolher outra cor" />Outra</label>
+                </div>
+              </fieldset>
+
+              <label class="checagem">
+                <input type="checkbox" id="ev-essencial" name="essencial" />
+                <span><strong>Evento essencial</strong><small>Continua aparecendo mesmo nos dias de rotina mínima</small></span>
+              </label>
+
+              <button class="btn" type="submit" id="ev-salvar">Adicionar evento</button>
+              <p class="form-msg" id="ev-msg" aria-live="polite"></p>
+            </form>
+          </section>
+        </div>
+
+        <!-- PONTE: sugere o próximo passo, na ordem do dia (rotina → sono → relaxar → sono de manhã) -->
+        <nav class="ponte-pagina" aria-label="Próximo passo">
+          <p><strong>Dia organizado?</strong> Veja na página Sono a que horas deitar.</p>
+          <a class="btn btn-ghost" href="#sono">Ir para Sono <svg class="ic" aria-hidden="true"><use href="#ic-seta"></use></svg></a>
+        </nav>
+      </div>
+
+    </div>
+  </section>
+</div>
+
+<!-- =====================================================
+     PÁGINA: SONO (abre em #sono; exige login)
+     Tudo o que envolve sono: hora de deitar, diário, sequência, tendências e lembretes.
+     ===================================================== -->
+<div id="view-sono" hidden>
+  <section class="rotina">
+    <div class="container">
+
+      <div class="carregando" id="sono-carregando" role="status" aria-busy="true">
+        <p class="carregando-texto">Carregando seus dados de sono…</p>
+        <div class="esqueleto-raiz" data-esqueleto="sono"></div>
+      </div>
+
+      <div class="cartao bloqueio" id="sono-bloqueio" hidden>
+        <h1>Sono</h1>
+        <p>Entre na sua conta para anotar as suas noites, ver como você tem dormido e receber lembretes.</p>
+        <div class="cta-row">
+          <button class="btn" type="button" data-abrir="entrar">Entrar</button>
+          <button class="btn btn-ghost" type="button" data-abrir="criar">Criar conta</button>
+        </div>
+      </div>
+
+      <div id="sono-app" hidden>
+        <div class="pagina-topo">
+          <div>
+            <span class="eyebrow">Sono</span>
+            <h1>Suas noites</h1>
+            <p class="lead">Com base no seu dia e na hora em que você acorda, o Ritmo sugere a hora de deitar. Como as noites evoluem, você acompanha em Meu perfil.</p>
+          </div>
+          <div class="pagina-acoes">
+            <button class="btn btn-ghost btn-small" type="button" data-dicas>Dicas de descanso</button>
+          </div>
+        </div>
+        <p class="aviso-modo" hidden></p>
+
+        <!-- SEÇÃO: PAINEL DE SONO DE HOJE (preenchido por renderizarPainelHoje) -->
+        <section class="painel-sono" aria-labelledby="painel-titulo">
+          <svg class="relogio" id="relogio" viewBox="0 0 260 260" role="img" aria-label="Relógio de 24 horas com o horário de sono"></svg>
+          <div class="painel-info">
+            <p class="painel-rotulo">Sono recomendado para hoje</p>
+            <h2 class="painel-titulo" id="painel-titulo">Deite às <strong>23:00</strong> para acordar às <strong>07:00</strong></h2>
+            <p class="painel-sub" id="painel-sub"></p>
+            <dl class="painel-dados">
+              <div>
+                <dt>Média de esforço</dt>
+                <dd>
+                  <span class="esforco" id="media-bolas" data-nivel="0" aria-hidden="true"><span class="bola"></span><span class="bola"></span><span class="bola"></span></span>
+                  <span id="media-texto">—</span>
+                </dd>
+              </div>
+              <div><dt>Carga do dia</dt><dd id="carga-texto">0 pontos</dd></div>
+              <div><dt>Eventos de hoje</dt><dd id="contagem-texto">Nenhum</dd></div>
+              <div><dt>Acordo amanhã</dt><dd id="acordar-amanha">07:00</dd></div>
+            </dl>
+            <p class="aviso" id="aviso-conflito" hidden></p>
+            <p class="nota-calculo" id="nota-calculo"></p>
+          </div>
+        </section>
+
+        <!-- RITUAL, CHECK-IN, REGISTRO E HORÁRIO DE ACORDAR. No computador (1024px ou mais), duas
+             colunas: à esquerda o ritual, o check-in e o horário de acordar; à direita o registro
+             rápido, que é o mais comprido (seção 35 do CSS). Numa coluna, a ordem é esta mesma. -->
+        <div class="sono-grade">
+          <!-- SEÇÃO: CHAMADA DO RITUAL NOTURNO (preenchida em renderizarChamadaRitual).
+               O ritual mora na página #ritual, que só abre pelo botão "Iniciar ritual noturno". -->
+          <section class="ritual-chamada" aria-labelledby="ritual-chamada-titulo">
+            <div class="ritual-chamada-texto">
+              <span class="ritual-rotulo">Ritual de desaceleração</span>
+              <h2 id="ritual-chamada-titulo">22:00 às 23:00</h2>
+              <p id="ritual-chamada-sub">Os 60 minutos antes de dormir preparam o corpo para o sono.</p>
+            </div>
+            <button class="btn btn-claro btn-ritual" type="button" data-ir-ritual><svg class="app-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="none" /></svg>Iniciar ritual noturno</button>
+          </section>
+
+          <!-- SEÇÃO: CHECK-IN EMOCIONAL E REGISTRO RÁPIDO (tabelas checkins_diarios e registros_sono), nesta ordem.
+               No app do celular, os dois formulários vão para #folhas-sono e abrem pelo botão + (MUDANCAS_CELULAR). -->
+          <!-- CHECK-IN EMOCIONAL (antes de dormir; o humor ao acordar fica no registro rápido) -->
+          <section class="cartao sono-formulario" id="sono-emocional" aria-labelledby="titulo-emocional">
+            <h2 id="titulo-emocional">Check-in emocional</h2>
+            <form class="form-emocional form-folha" id="form-emocional" novalidate>
+              <p class="folha-intro">Antes de dormir, conte como está a cabeça. De manhã, o humor ao acordar entra no registro rápido, e a comparação aparece no Histórico das noites, em Meu perfil. <span class="selo" id="emo-selo"></span></p>
+              <p class="rotulo-sec">Antes de dormir · <span id="emo-noite-data">hoje à noite</span></p>
+              <div class="escala-linha">
+                <span class="escala-nome" id="emo-estresse-rotulo">Estresse</span>
+                <div class="escala-bolas" id="emo-estresse" data-nivel="0" data-rotulos="tensao" role="radiogroup" aria-labelledby="emo-estresse-rotulo">
+                  <label class="op-escala" title="Nenhum"><input type="radio" id="emo-estresse-1" name="estresse" value="1" aria-label="1 de 5, nenhum" /><span class="bola"></span></label>
+                  <label class="op-escala" title="Baixo"><input type="radio" id="emo-estresse-2" name="estresse" value="2" aria-label="2 de 5, baixo" /><span class="bola"></span></label>
+                  <label class="op-escala" title="Moderado"><input type="radio" id="emo-estresse-3" name="estresse" value="3" aria-label="3 de 5, moderado" /><span class="bola"></span></label>
+                  <label class="op-escala" title="Alto"><input type="radio" id="emo-estresse-4" name="estresse" value="4" aria-label="4 de 5, alto" /><span class="bola"></span></label>
+                  <label class="op-escala" title="Muito alto"><input type="radio" id="emo-estresse-5" name="estresse" value="5" aria-label="5 de 5, muito alto" /><span class="bola"></span></label>
+                </div>
+                <span class="escala-valor" id="emo-estresse-texto">—</span>
+              </div>
+              <div class="escala-linha">
+                <span class="escala-nome" id="emo-ansiedade-rotulo">Ansiedade</span>
+                <div class="escala-bolas" id="emo-ansiedade" data-nivel="0" data-rotulos="tensao" role="radiogroup" aria-labelledby="emo-ansiedade-rotulo">
+                  <label class="op-escala" title="Nenhuma"><input type="radio" id="emo-ansiedade-1" name="ansiedade" value="1" aria-label="1 de 5, nenhuma" /><span class="bola"></span></label>
+                  <label class="op-escala" title="Baixa"><input type="radio" id="emo-ansiedade-2" name="ansiedade" value="2" aria-label="2 de 5, baixa" /><span class="bola"></span></label>
+                  <label class="op-escala" title="Moderada"><input type="radio" id="emo-ansiedade-3" name="ansiedade" value="3" aria-label="3 de 5, moderada" /><span class="bola"></span></label>
+                  <label class="op-escala" title="Alta"><input type="radio" id="emo-ansiedade-4" name="ansiedade" value="4" aria-label="4 de 5, alta" /><span class="bola"></span></label>
+                  <label class="op-escala" title="Muito alta"><input type="radio" id="emo-ansiedade-5" name="ansiedade" value="5" aria-label="5 de 5, muito alta" /><span class="bola"></span></label>
+                </div>
+                <span class="escala-valor" id="emo-ansiedade-texto">—</span>
+              </div>
+              <div class="escala-linha">
+                <span class="escala-nome" id="emo-fadiga-rotulo">Fadiga mental</span>
+                <div class="escala-bolas" id="emo-fadiga" data-nivel="0" data-rotulos="tensao" role="radiogroup" aria-labelledby="emo-fadiga-rotulo">
+                  <label class="op-escala" title="Nenhuma"><input type="radio" id="emo-fadiga-1" name="fadiga" value="1" aria-label="1 de 5, nenhuma" /><span class="bola"></span></label>
+                  <label class="op-escala" title="Baixa"><input type="radio" id="emo-fadiga-2" name="fadiga" value="2" aria-label="2 de 5, baixa" /><span class="bola"></span></label>
+                  <label class="op-escala" title="Moderada"><input type="radio" id="emo-fadiga-3" name="fadiga" value="3" aria-label="3 de 5, moderada" /><span class="bola"></span></label>
+                  <label class="op-escala" title="Alta"><input type="radio" id="emo-fadiga-4" name="fadiga" value="4" aria-label="4 de 5, alta" /><span class="bola"></span></label>
+                  <label class="op-escala" title="Muito alta"><input type="radio" id="emo-fadiga-5" name="fadiga" value="5" aria-label="5 de 5, muito alta" /><span class="bola"></span></label>
+                </div>
+                <span class="escala-valor" id="emo-fadiga-texto">—</span>
+              </div>
+              <button class="btn" type="submit" id="emo-salvar">Salvar check-in da noite</button>
+              <p class="form-msg" id="emo-msg" aria-live="polite"></p>
+            </form>
+          </section>
+
+          <!-- REGISTRO RÁPIDO DE SONO -->
+          <section class="cartao sono-formulario" id="sono-registro" aria-labelledby="titulo-registro">
+            <h2 id="titulo-registro">Registro rápido</h2>
+            <form class="form-evento form-folha" id="form-sono" novalidate>
+              <p class="folha-intro">Bom dia! Conte como foi a noite enquanto ela ainda está fresca na memória. Leva menos de um minuto. <span class="selo" id="rs-selo"></span></p>
+              <label class="campo">
+                <span>Noite que terminou em</span>
+                <input type="date" id="rs-data" name="data" />
+              </label>
+              <div class="linha-campos">
+                <label class="campo">
+                  <span>Fui para a cama às</span>
+                  <input type="time" id="rs-deitar" name="deitar" />
+                </label>
+                <label class="campo">
+                  <span>Acordei às</span>
+                  <input type="time" id="rs-acordar" name="acordar" />
+                </label>
+              </div>
+              <div class="linha-campos">
+                <div class="campo">
+                  <label for="rs-latencia">Tempo para adormecer (min)</label>
+                  <div class="contador">
+                    <button type="button" data-ajuste="rs-latencia" data-passo="-5" aria-label="Menos 5 minutos">−</button>
+                    <input type="number" id="rs-latencia" name="latencia" min="0" max="240" step="5" value="15" inputmode="numeric" />
+                    <button type="button" data-ajuste="rs-latencia" data-passo="5" aria-label="Mais 5 minutos">+</button>
+                  </div>
+                </div>
+                <div class="campo">
+                  <label for="rs-despertares">Vezes que acordei à noite</label>
+                  <div class="contador">
+                    <button type="button" data-ajuste="rs-despertares" data-passo="-1" aria-label="Menos 1">−</button>
+                    <input type="number" id="rs-despertares" name="despertares" min="0" max="30" step="1" value="0" inputmode="numeric" />
+                    <button type="button" data-ajuste="rs-despertares" data-passo="1" aria-label="Mais 1">+</button>
+                  </div>
+                </div>
+              </div>
+              <fieldset class="campo campo-energia">
+                <legend>Energia e disposição ao acordar</legend>
+                <div class="energia" id="rs-energia" data-nivel="0">
+                  <label class="op-energia" title="Muito baixa"><input type="radio" id="rs-energia-1" name="energia" value="1" aria-label="1 de 5, muito baixa" /><span class="bola"></span></label>
+                  <label class="op-energia" title="Baixa"><input type="radio" id="rs-energia-2" name="energia" value="2" aria-label="2 de 5, baixa" /><span class="bola"></span></label>
+                  <label class="op-energia" title="Razoável"><input type="radio" id="rs-energia-3" name="energia" value="3" aria-label="3 de 5, razoável" /><span class="bola"></span></label>
+                  <label class="op-energia" title="Boa"><input type="radio" id="rs-energia-4" name="energia" value="4" aria-label="4 de 5, boa" /><span class="bola"></span></label>
+                  <label class="op-energia" title="Ótima"><input type="radio" id="rs-energia-5" name="energia" value="5" aria-label="5 de 5, ótima" /><span class="bola"></span></label>
+                </div>
+                <p class="dica" id="rs-energia-texto">Toque nas bolinhas: 1 é quase sem energia e 5 é acordar novo em folha.</p>
+              </fieldset>
+              <fieldset class="campo campo-humor">
+                <legend>Humor ao acordar <span class="opcional">opcional · entra no check-in emocional</span></legend>
+                <div class="escala-bolas humor" id="rs-humor" data-nivel="0" data-rotulos="humor">
+                  <label class="op-escala" title="Muito ruim"><input type="radio" id="rs-humor-1" name="humor" value="1" aria-label="1 de 5, muito ruim" /><span class="bola"></span></label>
+                  <label class="op-escala" title="Ruim"><input type="radio" id="rs-humor-2" name="humor" value="2" aria-label="2 de 5, ruim" /><span class="bola"></span></label>
+                  <label class="op-escala" title="Neutro"><input type="radio" id="rs-humor-3" name="humor" value="3" aria-label="3 de 5, neutro" /><span class="bola"></span></label>
+                  <label class="op-escala" title="Bom"><input type="radio" id="rs-humor-4" name="humor" value="4" aria-label="4 de 5, bom" /><span class="bola"></span></label>
+                  <label class="op-escala" title="Muito bom"><input type="radio" id="rs-humor-5" name="humor" value="5" aria-label="5 de 5, muito bom" /><span class="bola"></span></label>
+                </div>
+                <p class="dica" id="rs-humor-texto">Como você acordou por dentro: de mau humor, neutro ou de bem com a vida.</p>
+              </fieldset>
+              <p class="ligacao-checkin" id="rs-checkin" aria-live="polite" hidden></p>
+              <dl class="resumo-noite" id="rs-resumo"></dl>
+              <button class="btn" type="submit" id="rs-salvar">Salvar registro</button>
+              <p class="form-msg" id="rs-msg" aria-live="polite"></p>
+            </form>
+          </section>
+
+          <!-- SEÇÃO: HORÁRIO DE ACORDAR (colunas hora_acordar e acordar_semana da tabela perfis).
+               Um horário para cada dia: a hora de deitar de cada noite usa o horário de acordar do dia seguinte. -->
+          <section class="cartao acordar" aria-labelledby="titulo-acordar">
+            <h2 id="titulo-acordar">Que horas você acorda?</h2>
+            <p class="secao-sub">A hora de deitar de cada noite sai do horário em que você acorda no dia seguinte. Se ele muda ao longo da semana, cadastre um para cada dia.</p>
+            <div class="pilulas" role="radiogroup" aria-labelledby="titulo-acordar">
+              <label class="pilula"><input type="radio" id="acordar-modo-igual" name="acordar-modo" value="igual" checked /><span>Todo dia no mesmo horário</span></label>
+              <label class="pilula"><input type="radio" id="acordar-modo-semana" name="acordar-modo" value="semana" /><span>Um horário para cada dia</span></label>
+            </div>
+            <div class="acordar-igual" id="acordar-igual">
+              <label class="campo campo-curto">
+                <span>Acordo às</span>
+                <input type="time" id="sono-acordar" value="07:00" />
+              </label>
+            </div>
+            <div class="acordar-semana" id="acordar-semana" hidden>
+              <div class="acordar-dias">
+                <label class="acordar-dia"><span>Seg</span><input type="time" id="acordar-dia-1" data-dia-acordar="1" aria-label="Segunda-feira" /></label>
+                <label class="acordar-dia"><span>Ter</span><input type="time" id="acordar-dia-2" data-dia-acordar="2" aria-label="Terça-feira" /></label>
+                <label class="acordar-dia"><span>Qua</span><input type="time" id="acordar-dia-3" data-dia-acordar="3" aria-label="Quarta-feira" /></label>
+                <label class="acordar-dia"><span>Qui</span><input type="time" id="acordar-dia-4" data-dia-acordar="4" aria-label="Quinta-feira" /></label>
+                <label class="acordar-dia"><span>Sex</span><input type="time" id="acordar-dia-5" data-dia-acordar="5" aria-label="Sexta-feira" /></label>
+                <label class="acordar-dia fim-semana"><span>Sáb</span><input type="time" id="acordar-dia-6" data-dia-acordar="6" aria-label="Sábado" /></label>
+                <label class="acordar-dia fim-semana"><span>Dom</span><input type="time" id="acordar-dia-0" data-dia-acordar="0" aria-label="Domingo" /></label>
+              </div>
+              <p class="dica">Horários parecidos todos os dias ajudam o relógio biológico. Se puder, varie no máximo 1 hora entre a semana e o fim de semana.</p>
+            </div>
+            <p class="form-msg" id="acordar-msg" aria-live="polite"></p>
+          </section>
+        </div>
+
+        <!-- SEÇÃO: LEMBRETES (colunas lembrete_* da tabela perfis) -->
+        <section class="cartao" aria-labelledby="titulo-lembretes">
+          <h2 id="titulo-lembretes">Lembretes</h2>
+          <p class="secao-sub">Para não depender só da memória: um empurrãozinho para começar o ritual da noite e outro para preencher o diário de manhã.</p>
+          <div class="lembretes">
+            <label class="interruptor">
+              <input type="checkbox" id="lb-ritual" />
+              <span class="trilho" aria-hidden="true"></span>
+              <span class="texto"><strong>Hora do ritual noturno</strong><small id="lb-ritual-hora">60 minutos antes de deitar</small></span>
+            </label>
+            <label class="interruptor">
+              <input type="checkbox" id="lb-diario" />
+              <span class="trilho" aria-hidden="true"></span>
+              <span class="texto"><strong>Preencher o diário de manhã</strong><small>Só avisa se você ainda não contou como foi a noite</small></span>
+            </label>
+            <label class="campo campo-curto">
+              <span>Horário do lembrete da manhã</span>
+              <input type="time" id="lb-hora-diario" value="07:30" />
+            </label>
+          </div>
+          <fieldset class="campo">
+            <legend>Onde avisar</legend>
+            <div class="canais">
+              <label class="pilula"><input type="checkbox" id="lb-canal-navegador" value="navegador" checked /><span>Navegador</span></label>
+              <span class="canal-breve">E-mail <em>em breve</em></span>
+              <span class="canal-breve">WhatsApp <em>em breve</em></span>
+              <span class="canal-breve">Telegram <em>em breve</em></span>
+            </div>
+            <p class="dica">Os avisos do navegador aparecem enquanto o Ritmo estiver aberto em uma aba. Por e-mail, WhatsApp e Telegram, eles chegam em breve.</p>
+          </fieldset>
+          <div class="linha-acao">
+            <button class="btn btn-small" type="button" id="lb-permitir">Permitir notificações</button>
+            <span class="secao-sub" id="lb-estado" style="margin: 0;"></span>
+          </div>
+          <p class="form-msg" id="lb-msg" aria-live="polite"></p>
+        </section>
+        <!-- PONTE: sugere o próximo passo, na ordem do dia (rotina → sono → relaxar → sono de manhã) -->
+        <nav class="ponte-pagina" aria-label="Próximo passo">
+          <p><strong>Cabeça ainda acelerada?</strong> Antes de deitar, tire uns minutos para respirar devagar e ouvir algo calmo.</p>
+          <a class="btn btn-ghost" href="#relaxar">Ir para Relaxar <svg class="ic" aria-hidden="true"><use href="#ic-seta"></use></svg></a>
+        </nav>
+      </div>
+
+    </div>
+  </section>
+</div>
+
+<!-- =====================================================
+     PÁGINA: RITUAL NOTURNO (abre em #ritual; exige login)
+     Fica fora dos menus: só abre pelo botão "Iniciar ritual noturno".
+     ===================================================== -->
+<div id="view-ritual" hidden>
+  <section class="rotina">
+    <div class="container">
+
+      <div class="carregando" id="ritual-carregando" role="status" aria-busy="true">
+        <p class="carregando-texto">Carregando o seu ritual…</p>
+        <div class="esqueleto-raiz" data-esqueleto="ritual"></div>
+      </div>
+
+      <div class="cartao bloqueio" id="ritual-bloqueio" hidden>
+        <h1>Ritual noturno</h1>
+        <p>Entre na sua conta para fazer o ritual noturno e marcar os passos de cada noite.</p>
+        <div class="cta-row">
+          <button class="btn" type="button" data-abrir="entrar">Entrar</button>
+          <button class="btn btn-ghost" type="button" data-abrir="criar">Criar conta</button>
+        </div>
+      </div>
+
+      <div id="ritual-app" hidden>
+        <header class="ritual-topo">
+          <button class="ritual-voltar" type="button" id="ritual-voltar"><svg class="app-ic" aria-hidden="true"><use href="#ic-voltar"></use></svg>Voltar</button>
+          <div>
+            <span class="eyebrow">Ritual noturno</span>
+            <h1 id="ritual-pagina-titulo">Hora de desacelerar</h1>
+          </div>
+        </header>
+        <!-- SEÇÃO: RITUAL DE DESACELERAÇÃO (montado em renderizarRitual; passos em RITUAL_PASSOS) -->
+        <div id="ritual"></div>
+      </div>
+
+    </div>
+  </section>
+</div>
+
+<!-- =====================================================
+     PÁGINA: RELAXAR (abre em #relaxar; não exige login)
+     ===================================================== -->
+<div id="view-relaxar" hidden>
+  <section class="rotina">
+    <div class="container">
+      <div class="rotina-topo">
+        <span class="eyebrow">Relaxar</span>
+        <h1>Desacelere antes de dormir</h1>
+        <p class="lead">Escolha até três sons e por quanto tempo deixar tocando. O Ritmo desliga tudo no fim.</p>
+      </div>
+
+      <div class="palco-noturno">
+        <!-- SEÇÃO: RELÓGIO (montado em montarRelogio e atualizado a cada segundo) -->
+        <div class="relogio-bloco">
+          <svg class="relogio-analogico" id="relogio-analogico" viewBox="0 0 240 240" role="img" aria-label="Relógio"></svg>
+          <p class="hora-digital" id="hora-digital">00:00<span>:00</span></p>
+          <p class="data-hoje" id="data-hoje"></p>
+          <p class="hora-deitar" id="relaxar-deitar" hidden></p>
+        </div>
+
+        <!-- SEÇÃO: CONTROLES (misturas prontas, tempo e volume geral) -->
+        <div class="player">
+          <div>
+            <h2>Sons para relaxar</h2>
+            <p class="player-sub">Toque em um som para ligar. Dá para misturar até 3 ao mesmo tempo.</p>
+          </div>
+          <div>
+            <p class="rotulo-noite">Misturas prontas</p>
+            <div class="misturas" id="misturas"></div>
+          </div>
+          <fieldset class="tempo">
+            <legend class="rotulo-noite">Tocar por</legend>
+            <div class="pilulas pilulas-noite" id="tempo-opcoes">
+              <label class="pilula"><input type="radio" id="tempo-0" name="tempo" value="0" /><span>Sem limite</span></label>
+              <label class="pilula"><input type="radio" id="tempo-15" name="tempo" value="15" /><span>15 min</span></label>
+              <label class="pilula"><input type="radio" id="tempo-30" name="tempo" value="30" checked /><span>30 min</span></label>
+              <label class="pilula"><input type="radio" id="tempo-60" name="tempo" value="60" /><span>1 hora</span></label>
+              <label class="pilula"><input type="radio" id="tempo-livre-op" name="tempo" value="livre" /><span>Outro tempo</span></label>
+            </div>
+            <div class="tempo-livre" id="tempo-livre" hidden>
+              <label class="controle">Horas <input type="number" id="tempo-horas" min="0" max="12" value="0" inputmode="numeric" /></label>
+              <label class="controle">Minutos <input type="number" id="tempo-minutos" min="0" max="59" value="45" inputmode="numeric" /></label>
+            </div>
+          </fieldset>
+          <div class="player-controles">
+            <label class="controle">Volume geral <input type="range" id="som-volume" min="0" max="100" value="70" /></label>
+            <button class="btn btn-small btn-claro" type="button" id="som-parar" disabled>Parar tudo</button>
+          </div>
+          <div>
+            <p class="player-status"><span id="som-status" aria-live="polite">Silêncio por enquanto. Escolha um som para começar.</span> <span id="som-restante"></span></p>
+            <div class="progresso" aria-hidden="true"><span id="som-progresso"></span></div>
+          </div>
+        </div>
+
+        <!-- SEÇÃO: MIXER (a lista vem de SONS, no script) -->
+        <div class="mixer">
+          <div class="mixer-topo">
+            <h2>Mixer</h2>
+            <span class="mixer-contagem" id="mixer-contagem">0 de 3 sons ligados</span>
+          </div>
+          <div class="faixas" id="faixas"></div>
+          <p class="player-nota">Os sons são criados na hora, pelo próprio navegador: nada para baixar e nada ocupando espaço no celular. Comece com o volume baixo, de preferência com fones.</p>
+        </div>
+      </div>
+
+      <!-- SEÇÃO: RESPIRAÇÃO GUIADA (técnicas em TECNICAS_RESPIRACAO, no script) -->
+      <section class="respiracao" aria-labelledby="titulo-respiracao">
+        <div>
+          <span class="ritual-rotulo">Respiração guiada</span>
+          <h2 id="titulo-respiracao">Acalme o corpo antes de deitar</h2>
+          <p>Com os sons tocando, experimente respirar junto. Soltar o ar mais devagar do que você puxa ajuda o coração a desacelerar antes de dormir. Siga a forma: ela cresce quando você inspira e diminui quando solta o ar.</p>
+          <div class="tecnicas" id="resp-tecnicas" role="radiogroup" aria-label="Técnica de respiração"></div>
+          <div class="resp-controles">
+            <label class="controle">Ciclos <input type="number" id="resp-ciclos" min="1" max="20" value="4" inputmode="numeric" /></label>
+            <label class="resp-som"><input type="checkbox" id="resp-som" /> Som suave a cada fase</label>
+            <button class="btn btn-claro" type="button" id="resp-iniciar">Começar</button>
+          </div>
+          <p class="player-nota">Respire pelo nariz, sem forçar. Se sentir tontura ou qualquer desconforto, pare e volte a respirar normalmente.</p>
+        </div>
+        <div>
+          <div class="resp-palco" id="resp-palco" data-forma="circulo">
+            <div class="resp-guia" aria-hidden="true"></div>
+            <div class="resp-forma" id="resp-forma" aria-hidden="true"></div>
+            <div class="resp-texto">
+              <strong class="resp-fase" id="resp-fase" aria-live="polite">Pronto?</strong>
+              <span class="resp-contagem" id="resp-contagem" aria-hidden="true"></span>
+            </div>
+          </div>
+          <p class="resp-ciclo" id="resp-ciclo"></p>
+        </div>
+      </section>
+      <!-- PONTE: sugere o próximo passo, na ordem do dia (rotina → sono → relaxar → sono de manhã) -->
+      <nav class="ponte-pagina" aria-label="Próximo passo">
+        <p><strong>Boa noite!</strong> Amanhã cedo, conte como foi a noite no registro rápido e veja se o descanso fez diferença no seu humor.</p>
+        <a class="btn btn-ghost" href="#sono">Ir para Sono <svg class="ic" aria-hidden="true"><use href="#ic-seta"></use></svg></a>
+      </nav>
+    </div>
+  </section>
+</div>
+
+<!-- =====================================================
+     PÁGINA: MEU PERFIL (abre em #perfil; exige login)
+     ===================================================== -->
+<div id="view-perfil" hidden>
+  <section class="rotina">
+    <div class="container">
+
+      <div class="carregando" id="perfil-carregando" role="status" aria-busy="true">
+        <p class="carregando-texto">Carregando seu perfil…</p>
+        <div class="esqueleto-raiz" data-esqueleto="perfil"></div>
+      </div>
+
+      <div class="cartao bloqueio" id="perfil-bloqueio" hidden>
+        <h1>Meu perfil</h1>
+        <p>Entre na sua conta para ver os seus dados e deixar o Ritmo do seu jeito.</p>
+        <div class="cta-row">
+          <button class="btn" type="button" data-abrir="entrar">Entrar</button>
+          <button class="btn btn-ghost" type="button" data-abrir="criar">Criar conta</button>
+        </div>
+      </div>
+
+      <div id="perfil-app" hidden>
+        <div class="perfil-cabecalho">
+          <span class="avatar" id="perfil-avatar" aria-hidden="true"></span>
+          <div>
+            <h1 id="perfil-titulo"></h1>
+            <p id="perfil-subtitulo"></p>
+          </div>
+        </div>
+
+        <!-- SEÇÕES QUE VIERAM DA PÁGINA SONO: sequência, tendências e histórico das noites. -->
+        <!-- SEÇÃO: SEQUÊNCIA (streak) E DIAS DE DESCANSO -->
+        <section class="cartao sequencia" aria-labelledby="titulo-sequencia">
+          <h2 id="titulo-sequencia">Sua sequência</h2>
+          <div class="streak">
+            <span class="streak-numero" id="streak-atual">0</span>
+            <div>
+              <strong id="streak-texto">dias seguidos</strong>
+              <p class="secao-sub" id="streak-recorde">Recorde: 0 dias</p>
+            </div>
+          </div>
+          <ol class="dias-trilha" id="dias-trilha" aria-label="Últimos 14 dias"></ol>
+          <ul class="legenda-trilha">
+            <li><i class="feito"></i>Diário preenchido</li>
+            <li><i class="descanso"></i>Dia de descanso</li>
+            <li><i></i>Sem registro</li>
+          </ul>
+          <p class="secao-sub">A sequência conta os dias em que você preencheu o diário. Dias de descanso planejados pausam a contagem sem zerar.</p>
+          <div class="descanso">
+            <h3>Planejar dia de descanso</h3>
+            <div class="linha-acao">
+              <input type="date" id="descanso-data" aria-label="Data do dia de descanso" />
+              <button class="btn btn-ghost btn-small" type="button" id="descanso-add">Planejar descanso</button>
+            </div>
+            <ul class="descanso-lista" id="descanso-lista"></ul>
+            <p class="form-msg" id="descanso-msg" aria-live="polite"></p>
+          </div>
+        </section>
+
+        <!-- SEÇÃO: PAINEL DE TENDÊNCIAS (semana e mês) -->
+        <section class="cartao tendencias" aria-labelledby="titulo-tendencias">
+          <div class="secao-topo">
+            <h2 id="titulo-tendencias">Tendências</h2>
+            <div class="segmentado" role="tablist" aria-label="Período das tendências">
+              <button type="button" role="tab" data-dias="7" aria-selected="true">Semana</button>
+              <button type="button" role="tab" data-dias="30" aria-selected="false">Mês</button>
+            </div>
+          </div>
+          <p class="secao-sub ponte-interna">Com algumas noites anotadas no registro rápido, o seu padrão começa a aparecer aqui.</p>
+          <p class="secao-sub" id="tend-intervalo"></p>
+          <dl class="kpis" id="tend-kpis"></dl>
+          <h3 class="rotulo-grafico" id="tend-titulo-grafico">Horas dormidas por noite</h3>
+          <div class="grafico" id="tend-grafico"></div>
+          <details class="tabela-detalhes">
+            <summary>Ver os registros em tabela</summary>
+            <div class="tabela-rolagem">
+              <table class="tabela">
+                <thead>
+                  <tr><th scope="col">Noite até</th><th scope="col">Deitou</th><th scope="col">Acordou</th><th scope="col">Adormecer</th><th scope="col">Despertares</th><th scope="col">Sono</th><th scope="col">Energia</th><th scope="col">Humor</th><th scope="col"><span class="sr-only">Ações</span></th></tr>
+                </thead>
+                <tbody id="tend-tabela"></tbody>
+              </table>
+            </div>
+          </details>
+        </section>
+
+        <!-- SEÇÃO: HISTÓRICO DAS NOITES (cada check-in emocional ligado ao registro rápido da manhã seguinte).
+             Lógica em renderizarHistoricoEmocional(); o "resultado" compara a calma ao deitar com o humor ao acordar. -->
+        <section class="cartao historico-noites" aria-labelledby="titulo-historico-emocional">
+          <div class="secao-topo">
+            <h2 id="titulo-historico-emocional">Histórico das noites</h2>
+            <div class="segmentado" role="tablist" aria-label="Período do histórico emocional">
+              <button type="button" role="tab" data-emo-periodo="7" aria-selected="false">7 dias</button>
+              <button type="button" role="tab" data-emo-periodo="30" aria-selected="true">30 dias</button>
+              <button type="button" role="tab" data-emo-periodo="0" aria-selected="false">Tudo</button>
+            </div>
+          </div>
+          <p class="secao-sub">Cada noite com check-in emocional, ao lado de como você acordou na manhã seguinte.</p>
+          <dl class="kpis" id="emo-kpis"></dl>
+          <div class="tabela-rolagem">
+            <table class="tabela tabela-emocional" aria-labelledby="titulo-historico-emocional">
+              <thead>
+                <tr>
+                  <th scope="col">Noite</th>
+                  <th scope="col">Estresse · ansiedade · fadiga</th>
+                  <th scope="col">Tensão</th>
+                  <th scope="col">Sono (registro rápido)</th>
+                  <th scope="col">Humor ao acordar</th>
+                  <th scope="col">Energia</th>
+                  <th scope="col">Resultado</th>
+                </tr>
+              </thead>
+              <tbody id="emo-tabela"></tbody>
+            </table>
+          </div>
+          <p class="secao-sub nota-tabela" id="emo-tabela-nota"></p>
+          <p class="secao-sub nota-tabela"><strong>Como ler:</strong> o resultado compara o quanto você estava calmo ao deitar (6 menos a tensão) com o humor ao acordar, na mesma escala de 1 a 5. <b>Melhorou</b> quer dizer que você acordou pelo menos 1 ponto melhor do que foi dormir; <b>Piorou</b>, pelo menos 1 ponto pior.</p>
+          <!-- Noite → manhã: última noite completa e o que as noites mostram (renderizarComparacao) -->
+          <div class="noite-manha">
+            <p class="rotulo-sec">Noite → manhã</p>
+            <div id="emo-comparacao"></div>
+          </div>
+        </section>
+
+        <div class="perfil-grid">
+          <!-- SEÇÃO: DADOS DA CONTA (salvos na tabela perfis) -->
+          <section class="cartao" aria-labelledby="titulo-dados">
+            <h2 id="titulo-dados">Seus dados</h2>
+            <form class="form-perfil" id="form-perfil" novalidate>
+              <div class="campo">
+                <span>E-mail</span>
+                <p class="campo-fixo" id="pf-email"></p>
+              </div>
+              <label class="campo">
+                <span>Nome completo</span>
+                <input type="text" id="pf-nome" name="nome" autocomplete="name" maxlength="80" />
+              </label>
+              <label class="campo" id="pf-acordar-campo">
+                <span>Hora em que acordo</span>
+                <input type="time" id="pf-acordar" name="acordar" />
+              </label>
+              <!-- Com um horário por dia da semana, a hora de acordar é ajustada na página Sono -->
+              <div class="campo" id="pf-acordar-semana" hidden>
+                <span>Hora em que acordo</span>
+                <p class="campo-fixo">Um horário para cada dia da semana. <a href="#sono">Ajustar na página Sono</a></p>
+              </div>
+              <button class="btn" type="submit" id="pf-salvar">Salvar alterações</button>
+              <p class="form-msg" id="pf-msg" aria-live="polite"></p>
+            </form>
+          </section>
+
+          <div class="perfil-lateral">
+            <!-- SEÇÃO: PREFERÊNCIAS (tema salvo na coluna "tema" e neste navegador) -->
+            <section class="cartao" aria-labelledby="titulo-preferencias">
+              <h2 id="titulo-preferencias">Preferências</h2>
+              <fieldset class="campo">
+                <legend>Aparência</legend>
+                <div class="pilulas tema-opcoes" id="pf-temas">
+                  <label class="pilula"><input type="radio" id="pf-tema-sistema" name="tema" value="sistema" /><span><i class="tema-amostra sistema"></i>Automático</span></label>
+                  <label class="pilula"><input type="radio" id="pf-tema-claro" name="tema" value="claro" /><span><i class="tema-amostra claro"></i>Modo claro</span></label>
+                  <label class="pilula"><input type="radio" id="pf-tema-escuro" name="tema" value="escuro" /><span><i class="tema-amostra escuro"></i>Modo escuro</span></label>
+                </div>
+                <p class="dica" id="pf-tema-msg">No automático, o Ritmo acompanha o modo claro ou escuro do seu aparelho.</p>
+              </fieldset>
+              <label class="interruptor" style="margin-top: 16px;">
+                <input type="checkbox" id="pf-dicas" checked />
+                <span class="trilho" aria-hidden="true"></span>
+                <span class="texto"><strong>Mostrar dicas de descanso</strong><small>Uma dica por dia quando você abrir Minha rotina ou Sono</small></span>
+              </label>
+            </section>
+
+            <!-- SEÇÃO: RESUMO DA CONTA -->
+            <section class="cartao" aria-labelledby="titulo-resumo">
+              <h2 id="titulo-resumo">Seu resumo</h2>
+              <dl class="dia-resumo" id="perfil-resumo"></dl>
+            </section>
+          </div>
+        </div>
+
+        <!-- SEÇÃO: RELATÓRIO DE SONO EXPORTÁVEL (PDF pela impressão do navegador, CSV para planilhas) -->
+        <section class="cartao integracoes-cartao" aria-labelledby="titulo-relatorio">
+          <h2 id="titulo-relatorio">Relatório de sono</h2>
+          <p class="secao-sub">O relatório junta o que você anotou nas outras páginas: o seu sono, o quanto a sua rotina pedia de descanso, o check-in emocional e os seus hábitos (ritual, rotina mínima, água e descanso). Dá para levar à consulta com o médico ou o terapeuta.</p>
+          <fieldset class="campo">
+            <legend>Período</legend>
+            <div class="pilulas" id="rel-periodo">
+              <label class="pilula"><input type="radio" id="rel-30" name="rel-periodo" value="30" checked /><span>Últimos 30 dias</span></label>
+              <label class="pilula"><input type="radio" id="rel-90" name="rel-periodo" value="90" /><span>Últimos 90 dias</span></label>
+              <label class="pilula"><input type="radio" id="rel-tudo" name="rel-periodo" value="0" /><span>Todo o histórico</span></label>
+            </div>
+          </fieldset>
+          <div class="linha-acao" style="margin-top: 16px;">
+            <button class="btn" type="button" id="rel-ver">Ver relatório e salvar PDF</button>
+            <button class="btn btn-ghost" type="button" id="rel-csv">Baixar CSV</button>
+            <button class="btn btn-ghost" type="button" id="rel-copiar">Copiar CSV</button>
+          </div>
+          <p class="dica">A planilha (CSV) abre no Excel e no Google Planilhas. Para ter o PDF, escolha "Salvar como PDF" na janela de impressão.</p>
+          <p class="form-msg" id="rel-msg" aria-live="polite"></p>
+        </section>
+
+        <!-- SEÇÃO: INTEGRAÇÕES (escala futura; lista em INTEGRACOES, no script) -->
+        <section class="cartao integracoes-cartao" aria-labelledby="titulo-integracoes">
+          <h2 id="titulo-integracoes">Integrações</h2>
+          <p class="secao-sub">Em breve, as suas noites vão poder chegar sozinhas do relógio, do anel ou do app de saúde, sem você precisar preencher o diário.</p>
+          <div class="integracoes" id="integracoes"></div>
+        </section>
+
+        <!-- SEÇÃO: APP NO CELULAR (instalação na tela inicial; lógica em iniciarInstalacao()) -->
+        <section class="cartao integracoes-cartao" aria-labelledby="titulo-app">
+          <h2 id="titulo-app">App no celular</h2>
+          <div class="app-linha">
+            <img class="instalar-icone" src="icons/icon-192.png" alt="" width="52" height="52" />
+            <p class="secao-sub" id="pf-instalar-status">Tenha o Ritmo na tela inicial, a um toque de distância.</p>
+            <button class="btn" type="button" id="pf-instalar" data-instalar>Ver como instalar</button>
+          </div>
+        </section>
+
+        <!-- SEÇÃO: SUA CONTA (sair e excluir; a exclusão usa a função excluir_minha_conta do banco) -->
+        <section class="cartao integracoes-cartao" id="perfil-conta" aria-labelledby="titulo-conta">
+          <h2 id="titulo-conta">Sua conta</h2>
+          <p class="secao-sub">Sair encerra a sessão só neste aparelho. Os seus dados continuam guardados na conta.</p>
+          <button class="btn btn-ghost" type="button" id="pf-sair">Sair da conta</button>
+          <p class="form-msg erro-forte" id="pf-sair-aviso" aria-live="polite" hidden></p>
+
+          <!-- MUDAR SENHA: pede a senha atual antes (lógica em iniciarMudarSenha, em js/app.js) -->
+          <div class="mudar-senha">
+            <h3>Senha</h3>
+            <p>Quer trocar a sua senha? A gente pede a atual antes, só para ter certeza de que é você.</p>
+            <button class="btn btn-ghost btn-small" type="button" id="pf-senha-abrir">Mudar senha</button>
+            <form class="form-senha" id="form-senha" novalidate hidden>
+              <input type="text" name="usuario" autocomplete="username" hidden />
+              <label class="campo">
+                <span>Senha atual</span>
+                <input type="password" id="pf-senha-atual" name="atual" autocomplete="current-password" maxlength="72" />
+              </label>
+              <label class="campo">
+                <span>Senha nova</span>
+                <input type="password" id="pf-senha-nova" name="senha" autocomplete="new-password" maxlength="72" aria-describedby="forca-senha-perfil" />
+              </label>
+              <div class="forca-senha" id="forca-senha-perfil" data-nivel="0">
+                <div class="forca-topo">
+                  <div class="forca-barras" aria-hidden="true"><i></i><i></i><i></i></div>
+                  <span class="forca-rotulo" aria-live="polite">Digite uma senha</span>
+                </div>
+                <ul class="forca-criterios">
+                  <li data-criterio="tamanho"><svg class="ic" aria-hidden="true"><use href="#ic-traco"></use></svg>8 ou mais caracteres</li>
+                  <li data-criterio="letrasNumeros"><svg class="ic" aria-hidden="true"><use href="#ic-traco"></use></svg>Letras e números</li>
+                  <li data-criterio="maiusculaMinuscula"><svg class="ic" aria-hidden="true"><use href="#ic-traco"></use></svg>Maiúsculas e minúsculas</li>
+                  <li data-criterio="simbolo"><svg class="ic" aria-hidden="true"><use href="#ic-traco"></use></svg>Um símbolo (! @ # ou espaço)</li>
+                </ul>
+                <p class="forca-aviso" hidden></p>
+              </div>
+              <label class="campo">
+                <span>Confirmar senha nova</span>
+                <input type="password" id="pf-senha-confirmar" name="confirmar" autocomplete="new-password" maxlength="72" aria-describedby="pf-senha-confirmar-msg" />
+              </label>
+              <p class="confirmar-msg" id="pf-senha-confirmar-msg" aria-live="polite" hidden></p>
+              <div class="linha-acao">
+                <button class="btn" type="submit" id="pf-senha-salvar">Salvar senha nova</button>
+                <button class="btn btn-ghost" type="button" id="pf-senha-cancelar">Cancelar</button>
+              </div>
+            </form>
+            <p class="form-msg" id="pf-senha-msg" aria-live="polite"></p>
+          </div>
+
+          <div class="zona-perigo">
+            <h3>Excluir conta</h3>
+            <p>Isso apaga a sua conta e tudo o que está nela: perfil, eventos, diário de sono, check-ins e preferências. Não tem como desfazer. Se quiser guardar o seu histórico, baixe o relatório antes.</p>
+            <button class="btn btn-perigo btn-small" type="button" id="pf-excluir-abrir" style="margin-top: 12px;">Excluir minha conta</button>
+            <form class="confirmar-exclusao" id="form-excluir" novalidate hidden>
+              <label class="campo">
+                <span>Digite sua senha para confirmar</span>
+                <input type="password" id="pf-excluir-senha" name="senha" autocomplete="current-password" maxlength="72" />
+              </label>
+              <label class="checagem">
+                <input type="checkbox" id="pf-excluir-ciente" name="ciente" />
+                <span>Entendo que a exclusão é definitiva e que meus dados não poderão ser recuperados.</span>
+              </label>
+              <div class="linha-acao">
+                <button class="btn btn-perigo" type="submit" id="pf-excluir">Excluir definitivamente</button>
+                <button class="btn btn-ghost" type="button" id="pf-excluir-cancelar">Cancelar</button>
+              </div>
+              <p class="form-msg" id="pf-excluir-msg" aria-live="polite"></p>
+            </form>
+          </div>
+        </section>
+        <!-- PONTE: sugere o próximo passo, na ordem do dia (rotina → sono → relaxar → sono de manhã) -->
+        <nav class="ponte-pagina" aria-label="Próximo passo">
+          <p><strong>Tudo ajustado?</strong> Volte para a sua rotina e planeje o dia de amanhã.</p>
+          <a class="btn btn-ghost" href="#rotina">Ir para Minha rotina <svg class="ic" aria-hidden="true"><use href="#ic-seta"></use></svg></a>
+        </nav>
+      </div>
+
+    </div>
+  </section>
+</div>
+
+<!-- =====================================================
+     PÁGINA: CONFIGURAÇÕES (com login, no celular e no computador; abre pelo menu lateral)
+     #configuracoes mostra a lista; #configuracoes/NOME abre uma das telas abaixo.
+     Com login, as partes de Meu perfil (dados, preferências, relatório, integrações, senha,
+     excluir conta e sair) e os Lembretes da página Sono vêm para cá: veja MUDANCAS_CONTA
+     em js/app.js. Sem login, este endereço leva para Meu perfil.
+     ===================================================== -->
+<div id="view-configuracoes" hidden>
+  <header class="config-topo">
+    <button class="config-voltar" type="button" id="config-voltar" aria-label="Voltar"><svg class="app-ic" aria-hidden="true"><use href="#ic-voltar"></use></svg><span class="config-voltar-texto">Voltar</span></button>
+    <h1 class="config-titulo" id="config-titulo">Configurações</h1>
+  </header>
+  <div class="container config-conteudo">
+    <div class="config-lista" id="config-lista">
+      <section class="config-secao" aria-labelledby="config-sec-conta">
+        <h2 class="config-secao-titulo" id="config-sec-conta">Conta</h2>
+        <ul class="config-grupo">
+          <li><a class="config-item" href="#configuracoes/dados">
+            <span class="config-icone"><svg class="app-ic" aria-hidden="true"><use href="#ic-pessoa-editar"></use></svg></span>
+            <span class="config-texto"><strong>Dados pessoais</strong><span>Nome e a hora em que você acorda.</span></span>
+            <svg class="app-ic config-seta" aria-hidden="true"><use href="#ic-avancar"></use></svg>
+          </a></li>
+        </ul>
+      </section>
+      <section class="config-secao" aria-labelledby="config-sec-privacidade">
+        <h2 class="config-secao-titulo" id="config-sec-privacidade">Privacidade e segurança</h2>
+        <ul class="config-grupo">
+          <li><a class="config-item" id="config-item-privacidade" href="#configuracoes/privacidade">
+            <span class="config-icone"><svg class="app-ic" aria-hidden="true"><use href="#ic-escudo"></use></svg></span>
+            <span class="config-texto"><strong>Privacidade</strong><span>Política de privacidade, troca de senha e exclusão da conta.</span></span>
+            <svg class="app-ic config-seta" aria-hidden="true"><use href="#ic-avancar"></use></svg>
+          </a></li>
+          <li><a class="config-item" href="#configuracoes/relatorio">
+            <span class="config-icone"><svg class="app-ic" aria-hidden="true"><use href="#ic-documento"></use></svg></span>
+            <span class="config-texto"><strong>Relatório</strong><span>Seu sono em PDF ou planilha, pronto para a consulta.</span></span>
+            <svg class="app-ic config-seta" aria-hidden="true"><use href="#ic-avancar"></use></svg>
+          </a></li>
+        </ul>
+      </section>
+      <section class="config-secao" aria-labelledby="config-sec-saude">
+        <h2 class="config-secao-titulo" id="config-sec-saude">Saúde</h2>
+        <ul class="config-grupo">
+          <li><a class="config-item" href="#configuracoes/integracoes">
+            <span class="config-icone"><svg class="app-ic" aria-hidden="true"><use href="#ic-coracao"></use></svg></span>
+            <span class="config-texto"><strong>Integrações</strong><span>Relógio, anel e apps de saúde.</span></span>
+            <svg class="app-ic config-seta" aria-hidden="true"><use href="#ic-avancar"></use></svg>
+          </a></li>
+        </ul>
+      </section>
+      <section class="config-secao" aria-labelledby="config-sec-notificacoes">
+        <h2 class="config-secao-titulo" id="config-sec-notificacoes">Notificações</h2>
+        <ul class="config-grupo">
+          <li><a class="config-item" href="#configuracoes/lembretes">
+            <span class="config-icone"><svg class="app-ic" aria-hidden="true"><use href="#ic-sino"></use></svg></span>
+            <span class="config-texto"><strong>Lembretes</strong><span>Ritual noturno, diário da manhã e dicas de descanso.</span></span>
+            <svg class="app-ic config-seta" aria-hidden="true"><use href="#ic-avancar"></use></svg>
+          </a></li>
+        </ul>
+      </section>
+      <section class="config-secao" aria-labelledby="config-sec-personalizacao">
+        <h2 class="config-secao-titulo" id="config-sec-personalizacao">Personalização</h2>
+        <ul class="config-grupo">
+          <li><a class="config-item" href="#configuracoes/aparencia">
+            <span class="config-icone"><svg class="app-ic" aria-hidden="true"><use href="#ic-contraste"></use></svg></span>
+            <span class="config-texto"><strong>Aparência</strong><span>Modo claro, escuro ou automático.</span></span>
+            <svg class="app-ic config-seta" aria-hidden="true"><use href="#ic-avancar"></use></svg>
+          </a></li>
+          <li><a class="config-item" href="#configuracoes/idioma">
+            <span class="config-icone"><svg class="app-ic" aria-hidden="true"><use href="#ic-globo"></use></svg></span>
+            <span class="config-texto"><strong>Idioma</strong><span>Português, inglês ou espanhol.</span></span>
+            <span class="config-valor" id="config-idioma-atual" translate="no">Português</span>
+            <svg class="app-ic config-seta" aria-hidden="true"><use href="#ic-avancar"></use></svg>
+          </a></li>
+        </ul>
+      </section>
+      <section class="config-secao" id="config-ajuda" aria-labelledby="config-sec-ajuda">
+        <h2 class="config-secao-titulo" id="config-sec-ajuda">Ajuda e sobre</h2>
+        <ul class="config-grupo">
+          <li><a class="config-item" href="#configuracoes/problema">
+            <span class="config-icone"><svg class="app-ic" aria-hidden="true"><use href="#ic-boia"></use></svg></span>
+            <span class="config-texto"><strong>Relatar problema</strong><span>Conte o que não funcionou como deveria.</span></span>
+            <svg class="app-ic config-seta" aria-hidden="true"><use href="#ic-avancar"></use></svg>
+          </a></li>
+          <li><a class="config-item" href="#configuracoes/sugestao">
+            <span class="config-icone"><svg class="app-ic" aria-hidden="true"><use href="#ic-lampada"></use></svg></span>
+            <span class="config-texto"><strong>Sugerir funcionalidade</strong><span>Mande uma ideia para melhorar o Ritmo.</span></span>
+            <svg class="app-ic config-seta" aria-hidden="true"><use href="#ic-avancar"></use></svg>
+          </a></li>
+          <li><a class="config-item" href="#configuracoes/feedback">
+            <span class="config-icone"><svg class="app-ic" aria-hidden="true"><use href="#ic-balao"></use></svg></span>
+            <span class="config-texto"><strong>Feedback geral</strong><span>Uma opinião, um elogio ou uma observação.</span></span>
+            <svg class="app-ic config-seta" aria-hidden="true"><use href="#ic-avancar"></use></svg>
+          </a></li>
+          <li><a class="config-item" id="config-item-termos" href="#configuracoes/termos">
+            <span class="config-icone"><svg class="app-ic" aria-hidden="true"><use href="#ic-livro"></use></svg></span>
+            <span class="config-texto"><strong>Termos de uso</strong><span>As regras do Ritmo, quem mantém o app e como falar com ele.</span></span>
+            <svg class="app-ic config-seta" aria-hidden="true"><use href="#ic-avancar"></use></svg>
+          </a></li>
+          <li><div class="config-item config-versao" id="config-versao">
+            <span class="config-icone"><svg class="app-ic" aria-hidden="true"><use href="#ic-info"></use></svg></span>
+            <span class="config-texto"><strong>Versão do site</strong><span id="config-versao-data"></span></span>
+            <span class="config-valor" id="config-versao-numero" translate="no"></span>
+          </div></li>
+        </ul>
+      </section>
+      <div class="config-sair" id="config-sair"></div>
+    </div>
+
+      <section class="config-tela" id="config-dados" data-titulo="Dados pessoais" aria-labelledby="config-titulo" hidden>
+        <div class="config-corpo" id="config-dados-corpo"></div>
+      </section>
+      <section class="config-tela" id="config-privacidade" data-titulo="Privacidade" aria-labelledby="config-titulo" hidden>
+        <div class="config-corpo" id="config-privacidade-corpo">
+          <!-- POLÍTICA DE PRIVACIDADE (LGPD). Ao mudar algo relevante, troque a data em
+               POLITICA_PRIVACIDADE (js/app.js): quem já usa o app recebe um aviso na próxima abertura. -->
+          <article class="cartao politica" id="politica-privacidade" aria-labelledby="politica-titulo">
+            <header class="politica-topo">
+              <h2 id="politica-titulo">Política de privacidade</h2>
+              <p class="politica-data">Última atualização: <span id="politica-data">2 de dezembro de 2026</span></p>
+            </header>
+            <p>Esta política explica quais dados o Ritmo guarda, para que eles servem e como você controla tudo isso. Ela segue a Lei Geral de Proteção de Dados Pessoais (LGPD, Lei nº 13.709/2018).</p>
+            <p class="politica-resumo"><strong>Em resumo:</strong> o Ritmo usa os seus dados só para o app funcionar para você. Não vendemos, não alugamos e não compartilhamos os seus dados com anunciantes, e eles não são usados para publicidade.</p>
+
+            <details class="politica-item">
+              <summary>Quem cuida dos seus dados</summary>
+              <div class="politica-texto">
+                <p>O Ritmo é desenvolvido e mantido por Italo Silva, que responde pelo tratamento dos seus dados.</p>
+                <p><strong>Encarregado pelo tratamento de dados pessoais:</strong> Italo Silva, desenvolvedor.</p>
+                <p><strong>E-mail:</strong> <a href="mailto:dev.italojose@gmail.com" translate="no">dev.italojose@gmail.com</a></p>
+              </div>
+            </details>
+
+            <details class="politica-item">
+              <summary>Quais dados o Ritmo guarda</summary>
+              <div class="politica-texto">
+                <ul>
+                  <li><strong>Conta:</strong> nome, e-mail e senha. A senha fica guardada só em forma cifrada pelo serviço de login, e ninguém consegue lê-la.</li>
+                  <li><strong>Preferências:</strong> a hora em que você acorda, o tema, o idioma e os lembretes.</li>
+                  <li><strong>Rotina:</strong> os eventos que você cadastra, com nome, horários, frequência, cor e esforço.</li>
+                  <li><strong>Sono e bem-estar:</strong> as noites que você registra (horários, tempo para adormecer, despertares, energia e humor), o check-in emocional (estresse, ansiedade e fadiga mental), o ritual, a água e a rotina mínima.</li>
+                  <li><strong>Mensagens:</strong> o que você envia em Ajuda e sobre, com a versão do site e o idioma. O navegador e o aparelho só vão junto se você marcar essa opção.</li>
+                  <li><strong>Dados técnicos de acesso:</strong> endereço IP e navegador, registrados pelos serviços que hospedam o Ritmo, para segurança e funcionamento.</li>
+                  <li><strong>Cookies essenciais:</strong> só para a segurança da conta, como o limite de tentativas de senha. Veja a seção Cookies e dados no aparelho.</li>
+                  <li><strong>Autorização:</strong> a data e a hora em que você autorizou o uso dos dados de saúde, com as versões dos Termos de uso e desta política que valiam naquele momento.</li>
+                </ul>
+                <p>Pela LGPD, informações sobre saúde, como sono, humor e emoções, são dados sensíveis. O Ritmo só guarda esses dados com a sua autorização específica, pedida em destaque no cadastro, e você pode apagá-los quando quiser.</p>
+                <p>O Ritmo não pede CPF, endereço, telefone, sexo nem localização, e não usa cookies de rastreamento nem ferramentas de análise de terceiros.</p>
+                <p>O Ritmo não é feito para crianças com menos de 12 anos. Adolescentes de 12 a 17 anos só podem usar com a autorização de pai, mãe ou responsável legal, como explicam os Termos de uso.</p>
+              </div>
+            </details>
+
+            <details class="politica-item">
+              <summary>Para que usamos os dados</summary>
+              <div class="politica-texto">
+                <p>Só para o app funcionar para você:</p>
+                <ul>
+                  <li>entrar na sua conta e manter você conectado com segurança;</li>
+                  <li>calcular o sono recomendado e a hora de deitar a partir da sua rotina;</li>
+                  <li>mostrar o seu histórico, as tendências e o relatório que você pode levar ao médico ou ao terapeuta;</li>
+                  <li>enviar os lembretes que você ligar e o e-mail de senha nova quando você pedir;</li>
+                  <li>ler as mensagens que você manda e corrigir problemas.</li>
+                </ul>
+                <p>Os dados da conta e da rotina são usados para entregar o serviço que você pediu ao criar a conta, conforme os Termos de uso. Os dados de saúde são usados só com a sua autorização específica.</p>
+                <p>Os seus dados não são usados para publicidade, perfis de marketing ou treinamento de inteligência artificial, e não são vendidos.</p>
+              </div>
+            </details>
+
+            <details class="politica-item">
+              <summary>Com quem os dados são compartilhados</summary>
+              <div class="politica-texto">
+                <p>Ninguém recebe os seus dados para uso próprio. Para funcionar, o Ritmo usa serviços que tratam dados em nome dele:</p>
+                <ul>
+                  <li><strong>Supabase:</strong> banco de dados e login. Os dados ficam em servidores em São Paulo, no Brasil.</li>
+                  <li><strong>GitHub Pages:</strong> hospeda os arquivos do site. Não recebe os dados da sua conta, só os dados técnicos de acesso.</li>
+                  <li><strong>Serviço de envio de e-mail:</strong> entrega o link de senha nova e recebe só o seu e-mail.</li>
+                </ul>
+                <p>As fontes e as bibliotecas do site ficam no próprio site: abrir o Ritmo não manda o seu endereço IP para o Google nem para outras empresas.</p>
+                <p>Os dados só são entregues a autoridades quando a lei obrigar.</p>
+              </div>
+            </details>
+
+            <details class="politica-item" id="politica-cookies">
+              <summary>Cookies e dados no aparelho</summary>
+              <div class="politica-texto">
+                <p>O Ritmo usa só cookies essenciais, que servem para a segurança da sua conta. Eles não rastreiam você, não guardam dados pessoais, não vão para outros sites e não são usados para publicidade.</p>
+                <ul>
+                  <li><strong translate="no">ritmo_seg_tentativas</strong>: <span>conta as senhas erradas e aplica uma espera contra quem tenta adivinhar a sua senha. Dura 24 horas.</span></li>
+                  <li><strong translate="no">ritmo_seg_recuperacao</strong>: <span>impede pedir vários links de senha nova seguidos. Dura 60 segundos.</span></li>
+                  <li><strong translate="no">ritmo_cookies</strong>: <span>lembra que você já viu o aviso de cookies. Dura 1 ano.</span></li>
+                </ul>
+                <p>Por serem essenciais, esses cookies não dependem de consentimento. Se o seu navegador bloquear cookies, o Ritmo guarda as mesmas informações no aparelho, com a mesma validade.</p>
+                <p>Além dos cookies, o navegador guarda no aparelho a sessão de login, uma cópia dos seus dados para usar sem internet e preferências como tema e idioma. Isso fica só no aparelho e sai quando você sai da conta ou limpa os dados do site.</p>
+              </div>
+            </details>
+
+            <details class="politica-item">
+              <summary>Tempo de armazenamento</summary>
+              <div class="politica-texto">
+                <ul>
+                  <li>Os dados ficam guardados enquanto a sua conta existir. Você pode apagar eventos e noites a qualquer momento.</li>
+                  <li>Quando você exclui a conta, tudo é apagado do banco na hora: perfil, eventos, noites, check-ins, mensagens e o cadastro de login.</li>
+                  <li>Cópias de segurança automáticas do banco, quando existem, são apagadas pelo provedor em até 30 dias.</li>
+                  <li>No seu aparelho, o Ritmo guarda uma cópia dos dados para funcionar sem internet. Ela é apagada quando você sai da conta. Preferências como tema e idioma ficam no navegador até você limpar os dados do site.</li>
+                </ul>
+                <p><strong>Critério para excluir:</strong> os dados são apagados quando você pede, quando exclui a conta ou quando deixam de servir ao que você usa no app, a não ser que a lei obrigue a guardar algo por mais tempo.</p>
+              </div>
+            </details>
+
+            <details class="politica-item">
+              <summary>Segurança e proteção</summary>
+              <div class="politica-texto">
+                <p><strong>Medidas técnicas</strong></p>
+                <ul>
+                  <li>Conexão sempre criptografada (HTTPS, com certificado SSL/TLS) entre o seu aparelho, o site e o banco.</li>
+                  <li>Dados guardados no servidor com criptografia AES-256.</li>
+                  <li>Senha guardada só em forma cifrada (bcrypt).</li>
+                  <li>Controle de acesso no banco: cada conta só consegue ler e alterar os próprios dados, e todo acesso novo começa bloqueado.</li>
+                  <li>Excluir a conta exige a senha digitada nos últimos 10 minutos, conferida no servidor.</li>
+                  <li>Espera depois de várias senhas erradas e limites de uso por conta, contra robôs e abuso.</li>
+                  <li>Regras que impedem código de outros sites na página e o Ritmo de ser aberto escondido dentro de outra página.</li>
+                  <li>Nenhuma chave de administrador fica no site.</li>
+                </ul>
+                <p><strong>Medidas administrativas</strong></p>
+                <ul>
+                  <li>Acesso ao painel do banco e ao código restrito ao desenvolvedor responsável.</li>
+                  <li>Conferência automática de segurança antes de cada publicação.</li>
+                  <li>Testes de segurança periódicos, com correção das falhas encontradas.</li>
+                  <li>Coleta mínima: o app só pede o que realmente usa.</li>
+                  <li>Se acontecer um incidente de segurança que possa trazer risco ou dano, você e a Autoridade Nacional de Proteção de Dados (ANPD) são avisados, como manda a LGPD.</li>
+                </ul>
+              </div>
+            </details>
+
+            <details class="politica-item">
+              <summary>Seus direitos como titular dos dados</summary>
+              <div class="politica-texto">
+                <p>Pela LGPD, você pode pedir a qualquer momento, sem custo:</p>
+                <ul>
+                  <li>a confirmação de que tratamos dados seus;</li>
+                  <li>o acesso aos seus dados;</li>
+                  <li>a correção de dados incompletos, errados ou desatualizados;</li>
+                  <li>a anonimização, o bloqueio ou a eliminação de dados desnecessários, excessivos ou tratados fora do que a lei permite;</li>
+                  <li>a portabilidade dos dados para outro serviço;</li>
+                  <li>a eliminação dos dados tratados com o seu consentimento;</li>
+                  <li>a informação sobre com quem compartilhamos os seus dados;</li>
+                  <li>a informação sobre a possibilidade de não dar o consentimento e o que acontece nesse caso;</li>
+                  <li>a revogação do consentimento.</li>
+                </ul>
+                <p>Você também pode reclamar diretamente à ANPD.</p>
+              </div>
+            </details>
+
+            <details class="politica-item">
+              <summary>Como pedir</summary>
+              <div class="politica-texto">
+                <p>Muita coisa você resolve na hora, pelo próprio app:</p>
+                <ul>
+                  <li><strong>Ver e corrigir:</strong> em Configurações &gt; Dados pessoais. Eventos e noites você edita em Minha rotina e em Sono.</li>
+                  <li><strong>Ter uma cópia:</strong> em Configurações &gt; Relatório, em PDF ou planilha (CSV).</li>
+                  <li><strong>Apagar dados:</strong> exclua eventos e noites nas próprias páginas.</li>
+                  <li><strong>Revogar a autorização dos dados de saúde e apagar tudo:</strong> em Configurações &gt; Privacidade &gt; Excluir minha conta.</li>
+                </ul>
+                <p>Para os outros pedidos, ou se preferir:</p>
+                <ol>
+                  <li>Escreva para o encarregado em <a href="mailto:dev.italojose@gmail.com?subject=LGPD" translate="no">dev.italojose@gmail.com</a>, de preferência pelo e-mail da sua conta.</li>
+                  <li>No assunto, coloque "LGPD" e o que você quer. Por exemplo: "LGPD: acesso aos dados".</li>
+                  <li>Para proteger a sua conta, podemos pedir uma confirmação de que o pedido é seu.</li>
+                  <li>A resposta chega em até 15 dias. Confirmações simples saem na hora, quando possível.</li>
+                </ol>
+                <p>Se não ficar satisfeito com a resposta, você pode procurar a ANPD em <a href="https://www.gov.br/anpd" target="_blank" rel="noopener noreferrer" translate="no">gov.br/anpd</a>.</p>
+              </div>
+            </details>
+
+            <details class="politica-item">
+              <summary>Atualizações desta política</summary>
+              <div class="politica-texto">
+                <ul>
+                  <li><strong>Data de vigência:</strong> a versão atual vale a partir da data da última atualização, no topo desta política.</li>
+                  <li>Quando houver uma mudança relevante, o Ritmo avisa dentro do app na primeira vez que você abrir depois dela, e o item Privacidade, em Configurações, fica marcado com um ponto até você ler.</li>
+                  <li>Se a mudança precisar de um novo consentimento seu, ele é pedido antes de a mudança valer.</li>
+                </ul>
+              </div>
+            </details>
+          </article>
+          <!-- Mudar senha e Excluir conta (vêm de Meu perfil com MUDANCAS_CONTA), abaixo da política -->
+          <div class="cartao config-conta" id="config-conta"></div>
+        </div>
+      </section>
+      <section class="config-tela" id="config-termos" data-titulo="Termos de uso" aria-labelledby="config-titulo" hidden>
+        <div class="config-corpo" id="config-termos-corpo">
+          <!-- TERMOS DE USO. Também abrem numa janela, sem login, pelo rodapé e pelo Criar conta
+               (abrirPolitica, em js/app.js). Ao mudar algo relevante, troque a data em TERMOS_USO. -->
+          <article class="cartao politica" id="termos-uso" aria-labelledby="termos-titulo">
+            <header class="politica-topo">
+              <h2 id="termos-titulo">Termos de uso</h2>
+              <p class="politica-data">Última atualização: <span id="termos-data">2 de dezembro de 2026</span></p>
+            </header>
+            <p>Estes termos são as regras para usar o Ritmo. Ao criar uma conta, você concorda com eles e com a <button class="link-politica" type="button" data-abrir-politica aria-haspopup="dialog">Política de privacidade</button>.</p>
+            <p class="politica-resumo"><strong>Em resumo:</strong> o Ritmo é gratuito, ajuda a organizar a rotina e o sono e não substitui um profissional de saúde. Cada pessoa usa a própria conta e ninguém pode atacar o site.</p>
+
+            <details class="politica-item" id="termos-responsavel">
+              <summary>Quem mantém o Ritmo</summary>
+              <div class="politica-texto">
+                <p>O Ritmo é um app gratuito para organizar a rotina e acompanhar o sono. Ele é desenvolvido e mantido por Italo Silva, desenvolvedor independente, no Brasil.</p>
+                <p><strong>Contato:</strong> <a href="mailto:dev.italojose@gmail.com" translate="no">dev.italojose@gmail.com</a>. Dúvidas, problemas e pedidos sobre os seus dados podem ir para esse e-mail. Com login, também dá para usar Configurações &gt; Relatar problema.</p>
+              </div>
+            </details>
+
+            <details class="politica-item" id="termos-idade">
+              <summary>Quem pode usar</summary>
+              <div class="politica-texto">
+                <ul>
+                  <li>Pessoas com 18 anos ou mais.</li>
+                  <li>Adolescentes de 12 a 17 anos, só com a autorização e o acompanhamento de pai, mãe ou responsável legal, que também concorda com estes termos.</li>
+                  <li>O Ritmo não é feito para crianças com menos de 12 anos. Se uma conta assim for encontrada, ela é excluída.</li>
+                </ul>
+              </div>
+            </details>
+
+            <details class="politica-item" id="termos-conta">
+              <summary>Sua conta</summary>
+              <div class="politica-texto">
+                <ul>
+                  <li>Use o seu nome e um e-mail que seja seu.</li>
+                  <li>A senha é pessoal. Não passe para ninguém e troque em Configurações &gt; Privacidade se desconfiar que alguém descobriu.</li>
+                  <li>Cada conta é de uma pessoa só.</li>
+                </ul>
+              </div>
+            </details>
+
+            <details class="politica-item" id="termos-saude">
+              <summary>O Ritmo não é um serviço de saúde</summary>
+              <div class="politica-texto">
+                <p>A hora de deitar, o sono recomendado, as tendências e os relatórios são estimativas para você enxergar os seus hábitos. O Ritmo não faz diagnóstico, não indica tratamento e não substitui médico, psicólogo ou outro profissional de saúde.</p>
+                <p>Se o sono ruim, a ansiedade ou o cansaço continuarem, procure um profissional. Em uma emergência, ligue 192 (SAMU). Se precisar conversar com alguém, o CVV atende de graça, 24 horas por dia, no 188.</p>
+              </div>
+            </details>
+
+            <details class="politica-item" id="termos-proibido">
+              <summary>O que não é permitido</summary>
+              <div class="politica-texto">
+                <ul>
+                  <li>tentar entrar na conta de outra pessoa ou ver dados que não são seus;</li>
+                  <li>tentar invadir, derrubar ou sobrecarregar o site, inclusive com robôs e programas automáticos;</li>
+                  <li>burlar os limites de uso e as proteções de segurança;</li>
+                  <li>mandar, pelas mensagens de Ajuda e sobre, conteúdo ofensivo, ilegal ou dados de outras pessoas sem permissão.</li>
+                </ul>
+                <p>Quem descumprir essas regras pode ter a conta suspensa ou excluída.</p>
+              </div>
+            </details>
+
+            <details class="politica-item" id="termos-gratuito">
+              <summary>Gratuito, sem cobrança e sem reembolso</summary>
+              <div class="politica-texto">
+                <p>O Ritmo é gratuito. Não tem assinatura, compra dentro do app nem anúncio, e nenhum pagamento é pedido. Como nada é cobrado, não existe política de reembolso.</p>
+                <p>Se um dia houver alguma parte paga, estes termos serão atualizados antes, com as regras de preço, cancelamento e reembolso, e nada será cobrado sem que você aceite.</p>
+              </div>
+            </details>
+
+            <details class="politica-item" id="termos-disponibilidade">
+              <summary>Disponibilidade e cópia dos seus dados</summary>
+              <div class="politica-texto">
+                <p>O Ritmo faz o possível para ficar no ar e guardar os seus dados com segurança. Por ser um serviço gratuito, porém, não garante funcionamento sem interrupções nem cópias de segurança do banco.</p>
+                <p>O site pode ficar fora do ar por manutenção, por falha dos serviços que o hospedam ou por problemas de internet.</p>
+                <p>Para ter sempre uma cópia sua, baixe de vez em quando o relatório em Configurações &gt; Relatório, em PDF ou planilha (CSV).</p>
+              </div>
+            </details>
+
+            <details class="politica-item" id="termos-responsabilidades">
+              <summary>Responsabilidades</summary>
+              <div class="politica-texto">
+                <p>Dentro do que a lei permite, o Ritmo não responde por decisões tomadas só com base nas estimativas do app, nem por problemas causados pela internet, pelo aparelho ou pelo navegador de quem usa.</p>
+                <p>Nada nestes termos tira os direitos que você tem pela lei, como os do Código de Defesa do Consumidor e os da LGPD.</p>
+              </div>
+            </details>
+
+            <details class="politica-item" id="termos-encerramento">
+              <summary>Encerramento da conta</summary>
+              <div class="politica-texto">
+                <ul>
+                  <li>Você pode excluir a sua conta quando quiser, em Configurações &gt; Privacidade &gt; Excluir minha conta. Tudo é apagado na hora.</li>
+                  <li>A conta pode ser suspensa ou excluída se estas regras forem descumpridas. Quando possível, você recebe um aviso antes, no e-mail da conta.</li>
+                  <li>Se o Ritmo deixar de existir, o aviso vem com antecedência, para dar tempo de baixar os seus dados.</li>
+                </ul>
+              </div>
+            </details>
+
+            <details class="politica-item" id="termos-mudancas">
+              <summary>Mudanças nestes termos</summary>
+              <div class="politica-texto">
+                <ul>
+                  <li>A versão atual vale a partir da data da última atualização, no topo.</li>
+                  <li>Quando houver uma mudança relevante, o Ritmo avisa dentro do app. Se você não concordar, pode excluir a conta a qualquer momento.</li>
+                </ul>
+              </div>
+            </details>
+
+            <details class="politica-item" id="termos-leis">
+              <summary>Leis e foro</summary>
+              <div class="politica-texto">
+                <p>Estes termos seguem as leis do Brasil, entre elas o Código de Defesa do Consumidor (Lei nº 8.078/1990), o Marco Civil da Internet (Lei nº 12.965/2014) e a Lei Geral de Proteção de Dados Pessoais (Lei nº 13.709/2018).</p>
+                <p>Se surgir uma disputa, ela pode ser levada à Justiça da cidade onde você mora. Antes disso, escreva para o contato acima: quase tudo se resolve por e-mail.</p>
+              </div>
+            </details>
+          </article>
+        </div>
+      </section>
+      <section class="config-tela" id="config-relatorio" data-titulo="Relatório" aria-labelledby="config-titulo" hidden>
+        <div class="config-corpo" id="config-relatorio-corpo"></div>
+      </section>
+      <section class="config-tela" id="config-integracoes" data-titulo="Integrações" aria-labelledby="config-titulo" hidden>
+        <div class="config-corpo" id="config-integracoes-corpo"></div>
+      </section>
+      <section class="config-tela" id="config-lembretes" data-titulo="Lembretes" aria-labelledby="config-titulo" hidden>
+        <div class="config-corpo" id="config-lembretes-corpo"></div>
+      </section>
+      <section class="config-tela" id="config-aparencia" data-titulo="Aparência" aria-labelledby="config-titulo" hidden>
+        <div class="config-corpo" id="config-aparencia-corpo"></div>
+      </section>
+      <section class="config-tela" id="config-idioma" data-titulo="Idioma" aria-labelledby="config-titulo" hidden>
+        <div class="config-corpo" id="config-idioma-corpo">
+          <fieldset class="cartao config-opcoes" id="config-idiomas">
+            <legend class="sr-only">Idioma do app</legend>
+            <label class="config-opcao"><input type="radio" name="idioma" value="pt-BR" /><span lang="pt-BR" translate="no">Português (Brasil)</span><svg class="app-ic" aria-hidden="true"><use href="#ic-marcado"></use></svg></label>
+            <label class="config-opcao"><input type="radio" name="idioma" value="en" /><span lang="en" translate="no">English</span><svg class="app-ic" aria-hidden="true"><use href="#ic-marcado"></use></svg></label>
+            <label class="config-opcao"><input type="radio" name="idioma" value="es" /><span lang="es" translate="no">Español</span><svg class="app-ic" aria-hidden="true"><use href="#ic-marcado"></use></svg></label>
+          </fieldset>
+          <p class="dica">O idioma vale para o app neste aparelho.</p>
+        </div>
+      </section>
+      <section class="config-tela" id="config-problema" data-titulo="Relatar problema" aria-labelledby="config-titulo" hidden>
+        <div class="config-corpo" id="config-problema-corpo">
+          <form class="form-feedback cartao" id="form-problema" data-tipo="problema" novalidate>
+            <p class="secao-sub">Conte o que aconteceu e onde. Quanto mais detalhes, mais rápido a gente encontra e resolve.</p>
+            <label class="campo">
+              <span>Onde aconteceu?</span>
+              <select name="detalhe">
+                <option value="">Selecione</option>
+                <option value="rotina">Minha rotina</option>
+                <option value="sono">Sono</option>
+                <option value="relaxar">Relaxar</option>
+                <option value="perfil">Perfil</option>
+                <option value="configuracoes">Configurações</option>
+                <option value="outro">Em outro lugar</option>
+              </select>
+            </label>
+            <label class="campo">
+              <span>O que aconteceu?</span>
+              <textarea name="mensagem" rows="6" maxlength="2000" placeholder="Ex.: toquei em Salvar no registro rápido e nada aconteceu."></textarea>
+            </label>
+            <label class="checagem">
+              <input type="checkbox" name="tecnico" />
+              <span>Enviar junto o navegador e o aparelho que estou usando, para ajudar a encontrar o problema.</span>
+            </label>
+            <p class="feedback-privacidade">Sua mensagem fica ligada à sua conta e serve só para responder e melhorar o Ritmo. Veja a <a href="#configuracoes/privacidade">Política de privacidade</a>.</p>
+            <button class="btn" type="submit">Enviar relato</button>
+            <p class="form-msg" aria-live="polite"></p>
+          </form>
+        </div>
+      </section>
+      <section class="config-tela" id="config-sugestao" data-titulo="Sugerir funcionalidade" aria-labelledby="config-titulo" hidden>
+        <div class="config-corpo" id="config-sugestao-corpo">
+          <form class="form-feedback cartao" id="form-sugestao" data-tipo="sugestao" novalidate>
+            <p class="secao-sub">Tem uma ideia que deixaria o Ritmo mais útil no seu dia? Conte para a gente.</p>
+            <label class="campo">
+              <span>Sua ideia</span>
+              <textarea name="mensagem" rows="6" maxlength="2000" placeholder="Ex.: poder marcar um cochilo da tarde no registro de sono."></textarea>
+            </label>
+            <p class="feedback-privacidade">Sua mensagem fica ligada à sua conta e serve só para responder e melhorar o Ritmo. Veja a <a href="#configuracoes/privacidade">Política de privacidade</a>.</p>
+            <button class="btn" type="submit">Enviar sugestão</button>
+            <p class="form-msg" aria-live="polite"></p>
+          </form>
+        </div>
+      </section>
+      <section class="config-tela" id="config-feedback" data-titulo="Feedback geral" aria-labelledby="config-titulo" hidden>
+        <div class="config-corpo" id="config-feedback-corpo">
+          <form class="form-feedback cartao" id="form-feedback" data-tipo="feedback" novalidate>
+            <p class="secao-sub">Uma opinião, um elogio ou uma observação: tudo ajuda a deixar o Ritmo melhor.</p>
+            <fieldset class="campo">
+              <legend>Sobre o quê?</legend>
+              <div class="pilulas">
+                <label class="pilula"><input type="radio" name="detalhe" value="opiniao" checked /><span>Opinião</span></label>
+                <label class="pilula"><input type="radio" name="detalhe" value="elogio" /><span>Elogio</span></label>
+                <label class="pilula"><input type="radio" name="detalhe" value="observacao" /><span>Observação</span></label>
+              </div>
+            </fieldset>
+            <label class="campo">
+              <span>Sua mensagem</span>
+              <textarea name="mensagem" rows="6" maxlength="2000" placeholder="Escreva do seu jeito."></textarea>
+            </label>
+            <p class="feedback-privacidade">Sua mensagem fica ligada à sua conta e serve só para responder e melhorar o Ritmo. Veja a <a href="#configuracoes/privacidade">Política de privacidade</a>.</p>
+            <button class="btn" type="submit">Enviar feedback</button>
+            <p class="form-msg" aria-live="polite"></p>
+          </form>
+        </div>
+      </section>
+  </div>
+</div>
+
+</main>
+
+<!-- RODAPÉ -->
+<footer class="site-footer">
+  <div class="container rodape-grid">
+    <div class="rodape-marca">
+      <a class="brand" href="#inicio" data-site-name>Ritmo</a>
+      <p>Rotina e sono no mesmo lugar.</p>
+      <p class="rodape-responsavel">Desenvolvido e mantido por Italo Silva.</p>
+    </div>
+    <nav aria-label="Páginas do site">
+      <h3>Páginas</h3>
+      <ul>
+        <li><a href="#rotina">Minha rotina</a></li>
+        <li><a href="#sono">Sono</a></li>
+        <li><a href="#relaxar">Relaxar</a></li>
+        <li><a href="#perfil">Meu perfil</a></li>
+      </ul>
+    </nav>
+    <nav aria-label="Conheça o Ritmo" data-so-visitantes>
+      <h3>Conheça</h3>
+      <ul>
+        <li><a href="#recursos">Recursos</a></li>
+        <li><a href="#como-funciona">Como funciona</a></li>
+        <li><a href="#calculadora">Calculadora de sono</a></li>
+        <li><a href="#instalar">Instalar o app</a></li>
+        <li><a href="#perguntas">Perguntas frequentes</a></li>
+      </ul>
+    </nav>
+    <div>
+      <h3>Aviso</h3>
+      <p>O Ritmo dá estimativas para apoiar os seus hábitos e não substitui a orientação de um profissional de saúde.</p>
+      <!-- Documentos: abrem numa janela, com ou sem login (abrirPolitica, em js/app.js) -->
+      <h3 class="rodape-docs-titulo">Documentos</h3>
+      <ul class="rodape-docs">
+        <li><button class="link-rodape" type="button" data-abrir-termos aria-haspopup="dialog">Termos de uso</button></li>
+        <li><button class="link-rodape" type="button" data-abrir-politica aria-haspopup="dialog">Política de privacidade</button></li>
+      </ul>
+    </div>
+  </div>
+  <div class="container">
+    <p class="rodape-base">© <span id="ano"></span> <span data-site-name>Ritmo</span>. Feito com carinho para quem quer dormir melhor.</p>
+  </div>
+</footer>
+
+<!-- DICA DE DESCANSO: popup com dicas sobre o que afeta o sono (lista em DICAS, no script) -->
+<aside class="dica-popup" id="dica-popup" role="dialog" aria-labelledby="dica-titulo" hidden>
+  <span class="dica-icone" aria-hidden="true"><svg class="icone-svg" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></svg></span>
+  <div>
+    <p class="dica-rotulo">Dica de descanso</p>
+    <h2 id="dica-titulo"></h2>
+    <p class="dica-texto" id="dica-texto"></p>
+    <div class="dica-acoes">
+      <button class="btn btn-small" type="button" id="dica-proxima">Outra dica</button>
+      <button class="btn btn-ghost btn-small" type="button" id="dica-fechar">Fechar</button>
+    </div>
+  </div>
+  <button class="icon-btn dica-x" type="button" id="dica-x" aria-label="Fechar dica">×</button>
+</aside>
+
+<!-- MINI PLAYER: aparece fora da página Relaxar enquanto há som tocando -->
+<div class="mini-player" id="mini-player" hidden>
+  <span class="barras" aria-hidden="true"><span></span><span></span><span></span></span>
+  <a href="#relaxar" id="mini-player-texto">Tocando</a>
+  <button class="btn btn-small btn-claro" type="button" id="mini-player-parar">Parar</button>
+</div>
+
+<!-- APP NO CELULAR: barra inferior, botão + e o menu que sobe ao tocar nele -->
+<nav class="app-abas" id="app-abas" aria-label="Navegação do app">
+  <a href="#rotina"><svg class="app-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3" /><path d="M3.5 10h17M8 3v4M16 3v4" /><path d="m9 14.8 2 2 4-4" /></svg><span>Rotina</span></a>
+  <a href="#sono"><svg class="app-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" /></svg><span>Sono</span></a>
+  <span class="app-abas-vao" aria-hidden="true"></span>
+  <a href="#relaxar"><svg class="app-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h11a3 3 0 1 0-3-3" /><path d="M3 15h14a3 3 0 1 1-3 3" /><path d="M3 12h7" /></svg><span>Relaxar</span></a>
+  <a href="#perfil"><svg class="app-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg><span>Perfil</span></a>
+</nav>
+<button class="app-mais" type="button" id="app-mais" aria-label="Adicionar" aria-expanded="false" aria-controls="app-menu"><svg class="app-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button>
+<div class="app-menu" id="app-menu" hidden>
+  <div class="app-menu-fundo" data-fechar-menu></div>
+  <ul class="app-menu-lista" aria-label="Adicionar">
+    <li><button class="app-menu-item app-menu-destaque" type="button" data-folha="evento"><span class="app-menu-icone"><svg class="app-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3" /><path d="M3.5 10h17M8 3v4M16 3v4M12 13v5M9.5 15.5h5" /></svg></span><span>Adicionar novo evento</span><svg class="app-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg></button></li>
+    <li><button class="app-menu-item" type="button" data-folha="emocional"><span class="app-menu-icone"><svg class="app-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M8.7 14.3a4 4 0 0 0 6.6 0M9.2 9.7h.01M14.8 9.7h.01" /></svg></span><span>Check-in emocional</span><svg class="app-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg></button></li>
+    <li><button class="app-menu-item" type="button" data-folha="registro"><span class="app-menu-icone"><svg class="app-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="m13 7 4 4" /></svg></span><span>Registro rápido</span><svg class="app-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg></button></li>
+  </ul>
+</div>
+<!-- MENU LATERAL DA CONTA: no celular abre no avatar do topo e entra pela esquerda;
+     no computador abre no botão do perfil (canto direito do menu) e entra pela direita. -->
+<div class="app-gaveta" id="app-gaveta" hidden>
+  <div class="app-gaveta-fundo" data-fechar-gaveta></div>
+  <div class="app-gaveta-painel" id="app-gaveta-painel" role="dialog" aria-modal="true" aria-labelledby="gaveta-nome">
+    <div class="gaveta-topo">
+      <span class="gaveta-avatar" id="gaveta-avatar" aria-hidden="true"></span>
+      <button class="gaveta-fechar" type="button" data-fechar-gaveta aria-label="Fechar menu"><svg class="app-ic" aria-hidden="true"><use href="#ic-fechar"></use></svg></button>
+    </div>
+    <p class="gaveta-nome" id="gaveta-nome" translate="no"></p>
+    <nav aria-label="Menu da conta">
+      <ul class="gaveta-lista">
+        <li><a href="#configuracoes" data-gaveta="configuracoes"><svg class="app-ic" aria-hidden="true"><use href="#ic-engrenagem"></use></svg><span>Configurações</span></a></li>
+        <li><a href="#configuracoes" data-gaveta="ajuda"><svg class="app-ic" aria-hidden="true"><use href="#ic-ajuda"></use></svg><span>Ajuda</span></a></li>
+        <li><a href="#configuracoes/feedback" data-gaveta="feedback"><svg class="app-ic" aria-hidden="true"><use href="#ic-balao"></use></svg><span>Enviar feedback</span></a></li>
+      </ul>
+    </nav>
+  </div>
+</div>
+<!-- FOLHAS DO APP NO CELULAR: com login e tela de até 768px, o check-in emocional e o
+     registro rápido saem da página Sono e vêm para cá, para abrir pelo botão + por cima
+     de qualquer página (MUDANCAS_CELULAR, em js/app.js). No computador, ficam na página Sono. -->
+<div class="folhas-sono" id="folhas-sono"></div>
+<!-- Fundo escuro das folhas (novo evento, check-in e registro abertos pelo +) -->
+<div class="folha-fundo" id="folha-fundo" hidden></div>
+
+<!-- RELATÓRIO DE SONO: prévia antes de imprimir / salvar em PDF -->
+<dialog class="auth-dialog relatorio-dialog" id="relatorio-dialog" aria-labelledby="relatorio-titulo">
+  <div class="auth-body">
+    <div class="auth-head">
+      <h2 id="relatorio-titulo">Relatório de sono</h2>
+      <button class="icon-btn" type="button" id="relatorio-fechar-x" aria-label="Fechar">×</button>
+    </div>
+    <div class="relatorio-previa" id="relatorio-previa"></div>
+    <div class="linha-acao" style="margin-top: 16px;">
+      <button class="btn" type="button" id="relatorio-imprimir">Imprimir ou salvar PDF</button>
+      <button class="btn btn-ghost" type="button" id="relatorio-csv">Baixar CSV</button>
+      <button class="btn btn-ghost" type="button" id="relatorio-fechar">Fechar</button>
+    </div>
+    <p class="form-msg" id="relatorio-msg" aria-live="polite"></p>
+  </div>
+</dialog>
+
+<!-- Cópia do relatório usada só na impressão (fica escondida na tela) -->
+<div class="relatorio-impressao" id="relatorio-impressao" aria-hidden="true"></div>
+
+<!-- POLÍTICA DE PRIVACIDADE OU TERMOS DE USO EM JANELA: abertos pelo Criar conta, pelo rodapé, pelo aviso
+     de cookies e pela autorização. O texto não é copiado: abrirPolitica() (js/app.js) traz o artigo de
+     Configurações (#politica-privacidade ou #termos-uso) para cá e devolve ao fechar. -->
+<dialog class="auth-dialog politica-dialog" id="politica-dialog" aria-label="Política de privacidade">
+  <div class="auth-body">
+    <div class="politica-dialog-topo">
+      <button class="icon-btn" type="button" id="politica-dialog-x" aria-label="Fechar">×</button>
+    </div>
+    <div class="politica-dialog-corpo" id="politica-dialog-corpo"></div>
+    <button class="btn" type="button" id="politica-dialog-voltar">Voltar ao cadastro</button>
+  </div>
+</dialog>
+
+<!-- AUTORIZAÇÃO DOS DADOS DE SAÚDE para quem criou a conta antes de ela existir (LGPD, art. 11).
+     Abre uma vez a cada abertura do app até a pessoa autorizar (pedirAutorizacaoSaude, em js/app.js). -->
+<dialog class="auth-dialog consentimento-dialog" id="consentimento-dialog" aria-labelledby="consentimento-titulo" aria-describedby="consentimento-texto">
+  <div class="auth-body">
+    <h2 id="consentimento-titulo">Falta uma autorização sua</h2>
+    <p id="consentimento-texto">Sono, humor e emoções são dados de saúde. Pela LGPD, o Ritmo só pode guardar esses dados com uma autorização específica sua. Eles servem só para mostrar o seu histórico e os seus relatórios.</p>
+    <p>O Ritmo também ganhou <button class="link-politica" type="button" data-abrir-termos aria-haspopup="dialog">Termos de uso</button>, e a <button class="link-politica" type="button" data-abrir-politica aria-haspopup="dialog">Política de privacidade</button> foi atualizada.</p>
+    <div class="consentimento-acoes">
+      <button class="btn" type="button" id="consentimento-autorizo">Autorizo</button>
+      <button class="btn btn-ghost" type="button" id="consentimento-agora-nao">Agora não</button>
+    </div>
+    <p class="dica">Se preferir não autorizar, você pode excluir a conta em Configurações &gt; Privacidade, e tudo é apagado.</p>
+    <p class="form-msg" id="consentimento-msg" aria-live="polite"></p>
+  </div>
+</dialog>
+
+<!-- AVISO DE COOKIES: só cookies essenciais de segurança (COOKIES_ESSENCIAIS, em js/app.js).
+     Aparece até a pessoa tocar em Entendi; a escolha fica no cookie ritmo_cookies. -->
+<section class="aviso-cookies" id="aviso-cookies" aria-labelledby="aviso-cookies-titulo" hidden>
+  <p class="aviso-cookies-texto"><strong id="aviso-cookies-titulo">Só cookies essenciais.</strong> O Ritmo usa cookies apenas para proteger a sua conta, como o limite de tentativas de senha. Nada de rastreamento ou publicidade.</p>
+  <div class="aviso-cookies-acoes">
+    <button class="link-politica" type="button" data-abrir-politica="cookies" aria-haspopup="dialog">Detalhes dos cookies</button>
+    <button class="btn btn-small" type="button" id="aviso-cookies-ok">Entendi</button>
+  </div>
+</section>
+
+<!-- AVISO RÁPIDO (toast) -->
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<!-- LOGIN: diálogo de entrar / criar conta. Textos e campos podem ser editados aqui. -->
+<!-- DIÁLOGO DE INSTALAÇÃO: aparece logo depois do cadastro e nos botões "Instalar"
+     quando o navegador não instala em um toque (no iPhone, por exemplo). -->
+<dialog class="auth-dialog instalar-dialog" id="instalar-dialog" aria-labelledby="instalar-dialog-titulo">
+  <div class="auth-body">
+    <div class="auth-head">
+      <button class="icon-btn" type="button" data-fechar-instalar aria-label="Fechar">×</button>
+    </div>
+    <img class="instalar-icone" src="icons/icon-192.png" alt="" width="72" height="72" />
+    <p class="instalar-selo" id="instalar-dialog-selo" hidden><svg class="ic" aria-hidden="true"><use href="#ic-check"></use></svg>Conta criada</p>
+    <h2 id="instalar-dialog-titulo">Instale o Ritmo no seu aparelho</h2>
+    <p id="instalar-dialog-texto"></p>
+    <ul class="lista-check">
+      <li><svg class="ic" aria-hidden="true"><use href="#ic-check"></use></svg>Abre em um toque, direto na sua rotina</li>
+      <li><svg class="ic" aria-hidden="true"><use href="#ic-check"></use></svg>Tela cheia, sem a barra do navegador</li>
+      <li><svg class="ic" aria-hidden="true"><use href="#ic-check"></use></svg>Sem passar pela loja e quase sem ocupar espaço</li>
+    </ul>
+    <div class="instalar-dialog-passos" id="instalar-dialog-passos" hidden></div>
+    <div class="linha-acao">
+      <button class="btn" type="button" id="instalar-dialog-acao">Instalar agora</button>
+      <button class="btn btn-ghost" type="button" data-fechar-instalar>Agora não</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog class="auth-dialog" id="auth-dialog" aria-labelledby="auth-titulo">
+  <div class="auth-body">
+    <div class="auth-head">
+      <h2 id="auth-titulo">Que bom ver você de novo</h2>
+      <button class="icon-btn" type="button" data-fechar aria-label="Fechar">×</button>
+    </div>
+    <div class="tabs" role="tablist" id="auth-abas">
+      <button class="tab" type="button" role="tab" data-modo="entrar" aria-selected="true">Entrar</button>
+      <button class="tab" type="button" role="tab" data-modo="criar" aria-selected="false">Criar conta</button>
+    </div>
+
+    <form id="form-entrar" class="auth-form" novalidate>
+      <label>E-mail <input type="email" id="entrar-email" name="email" autocomplete="email" /></label>
+      <!-- Ver ou esconder a senha (lógica em iniciarVerSenha, em js/app.js) -->
+      <div class="campo-senha">
+        <label>Senha <input type="password" id="entrar-senha" name="senha" autocomplete="current-password" /></label>
+        <button class="ver-senha" type="button" aria-controls="entrar-senha" aria-pressed="false" aria-label="Mostrar senha"><svg class="ic" aria-hidden="true"><use href="#ic-olho"></use></svg></button>
+      </div>
+      <button class="link-acao link-esqueci" type="button" id="btn-esqueci">Esqueci minha senha</button>
+      <button class="btn" type="submit">Entrar</button>
+    </form>
+
+    <!-- ESQUECI MINHA SENHA: pede o e-mail e manda o link (lógica em iniciarRecuperacaoSenha, em js/app.js).
+         O e-mail é o modelo padrão do Supabase (Authentication > Emails > Templates > Reset Password). -->
+    <form id="form-recuperar" class="auth-form" novalidate hidden>
+      <p class="auth-intro">Acontece com todo mundo. Digite o e-mail da sua conta e a gente manda um link para você criar uma senha nova.</p>
+      <label>E-mail <input type="email" id="recuperar-email" name="email" autocomplete="email" /></label>
+      <button class="btn" type="submit">Enviar link</button>
+      <button class="link-acao link-voltar" type="button" id="btn-voltar-entrar">Lembrei a senha, voltar para Entrar</button>
+    </form>
+    <div class="recuperar-previa" id="recuperar-previa" hidden></div>
+
+    <!-- SENHA NOVA: aberto pelo botão do e-mail (?token_hash=...&type=recovery). Mesmo medidor do cadastro. -->
+    <form id="form-redefinir" class="auth-form" novalidate hidden>
+      <p class="auth-intro">Que bom que deu tudo certo com o link. Agora crie uma senha nova para <strong id="redefinir-email"></strong>.</p>
+      <input type="text" name="usuario" autocomplete="username" hidden />
+      <label>Senha nova <input type="password" id="redefinir-senha" name="senha" autocomplete="new-password" maxlength="72" aria-describedby="forca-senha-nova" /></label>
+      <div class="forca-senha" id="forca-senha-nova" data-nivel="0">
+        <div class="forca-topo">
+          <div class="forca-barras" aria-hidden="true"><i></i><i></i><i></i></div>
+          <span class="forca-rotulo" aria-live="polite">Digite uma senha</span>
+        </div>
+        <ul class="forca-criterios">
+          <li data-criterio="tamanho"><svg class="ic" aria-hidden="true"><use href="#ic-traco"></use></svg>8 ou mais caracteres</li>
+          <li data-criterio="letrasNumeros"><svg class="ic" aria-hidden="true"><use href="#ic-traco"></use></svg>Letras e números</li>
+          <li data-criterio="maiusculaMinuscula"><svg class="ic" aria-hidden="true"><use href="#ic-traco"></use></svg>Maiúsculas e minúsculas</li>
+          <li data-criterio="simbolo"><svg class="ic" aria-hidden="true"><use href="#ic-traco"></use></svg>Um símbolo (! @ # ou espaço)</li>
+        </ul>
+        <p class="forca-aviso" hidden></p>
+      </div>
+      <label>Confirmar senha nova <input type="password" id="redefinir-confirmar" name="confirmar" autocomplete="new-password" maxlength="72" aria-describedby="redefinir-confirmar-msg" /></label>
+      <p class="confirmar-msg" id="redefinir-confirmar-msg" aria-live="polite" hidden></p>
+      <button class="btn" type="submit">Salvar senha nova</button>
+    </form>
+
+    <form id="form-criar" class="auth-form" novalidate hidden>
+      <label>Nome completo <input type="text" id="criar-nome" name="nome" autocomplete="name" maxlength="80" /></label>
+      <label>E-mail <input type="email" id="criar-email" name="email" autocomplete="email" /></label>
+      <div class="campo-senha">
+        <label>Senha <input type="password" id="criar-senha" name="senha" autocomplete="new-password" maxlength="72" aria-describedby="forca-senha" /></label>
+        <button class="ver-senha" type="button" aria-controls="criar-senha" aria-pressed="false" aria-label="Mostrar senha"><svg class="ic" aria-hidden="true"><use href="#ic-olho"></use></svg></button>
+      </div>
+      <!-- MEDIDOR DE FORÇA DA SENHA: regras em avaliarSenha(), no script -->
+      <div class="forca-senha" id="forca-senha" data-nivel="0">
+        <div class="forca-topo">
+          <div class="forca-barras" aria-hidden="true"><i></i><i></i><i></i></div>
+          <span class="forca-rotulo" id="forca-rotulo" aria-live="polite">Digite uma senha</span>
+        </div>
+        <ul class="forca-criterios">
+          <li data-criterio="tamanho"><svg class="ic" aria-hidden="true"><use href="#ic-traco"></use></svg>8 ou mais caracteres</li>
+          <li data-criterio="letrasNumeros"><svg class="ic" aria-hidden="true"><use href="#ic-traco"></use></svg>Letras e números</li>
+          <li data-criterio="maiusculaMinuscula"><svg class="ic" aria-hidden="true"><use href="#ic-traco"></use></svg>Maiúsculas e minúsculas</li>
+          <li data-criterio="simbolo"><svg class="ic" aria-hidden="true"><use href="#ic-traco"></use></svg>Um símbolo (! @ # ou espaço)</li>
+        </ul>
+        <p class="forca-aviso" id="forca-aviso" hidden></p>
+      </div>
+      <div class="campo-senha">
+        <label>Confirmar senha <input type="password" id="criar-confirmar" name="confirmar" autocomplete="new-password" maxlength="72" aria-describedby="confirmar-msg" /></label>
+        <button class="ver-senha" type="button" aria-controls="criar-confirmar" aria-pressed="false" aria-label="Mostrar senha"><svg class="ic" aria-hidden="true"><use href="#ic-olho"></use></svg></button>
+      </div>
+      <p class="confirmar-msg" id="confirmar-msg" aria-live="polite" hidden></p>
+      <!-- AUTORIZAÇÃO DOS DADOS DE SAÚDE (LGPD, art. 11): específica, em destaque e desmarcada.
+           Sem ela a conta não é criada (registro em registroDeAutorizacao, js/app.js). -->
+      <label class="aceite-saude">
+        <input type="checkbox" id="criar-saude" name="saude" />
+        <span><strong>Autorizo o uso dos meus dados de saúde.</strong> O sono, o humor e as emoções que eu anotar ficam guardados só para me mostrar o histórico e os relatórios. Posso apagar tudo quando quiser.</span>
+      </label>
+      <p class="aceite-politica">Ao criar sua conta você concorda com os <button class="link-politica" type="button" data-abrir-termos aria-haspopup="dialog">Termos de uso</button> e a <button class="link-politica" type="button" data-abrir-politica aria-haspopup="dialog">Política de privacidade</button> do site.</p>
+      <button class="btn" type="submit">Criar conta</button>
+    </form>
+
+    <p class="auth-msg" id="auth-msg" aria-live="polite"></p>
+    <!-- Só aparece sem internet, no modo demonstração ou com o servidor fora do ar (atualizarStatusDados) -->
+    <p class="auth-footer" id="auth-status" role="status" hidden></p>
+  </div>
+</dialog>
+
+<!-- React 18 (licença MIT), só para o skeleton loader (js/esqueleto.js). Fica no próprio site,
+     com verificação de integridade, e vem antes do resto para o esqueleto aparecer logo.
+     Ao trocar a versão, gere o integrity com o mesmo comando do Supabase, abaixo. -->
+<script src="vendor/react-18.3.1.production.min.js" integrity="sha384-DGyLxAyjq0f9SPpVevD6IgztCFlnMF6oW/XQGmfe+IsZ8TqEiDrcHkMLKI6fiB/Z"></script>
+<script src="vendor/react-dom-18.3.1.production.min.js" integrity="sha384-gTGxhz21lVGYNMcdJOyq01Edg0jhn/c22nsx0kyqP0TxaV5WVdsSH1fSDUf5YJj1"></script>
+<script src="js/esqueleto.js"></script>
+
+<!-- Biblioteca oficial do Supabase (cria window.supabase).
+     Fica hospedada junto com o site, na pasta vendor, sem depender de CDN de terceiros.
+     integrity: o navegador só executa o arquivo se ele for idêntico ao original (SRI).
+     Ao trocar a versão, gere o novo valor com:
+     openssl dgst -sha384 -binary vendor/ARQUIVO.js | openssl base64 -A -->
+<script src="vendor/supabase-js-2.117.3.js" integrity="sha384-BWcjm9OdFth9TbhCxZPdm+gAOUMAzQy9nmTs12ioXdCcbVnJaPMn+fMUoQCLt60R"></script>
+
+<!-- Número da versão do site (aparece em Configurações e dá nome ao cache do app). Troque a cada atualização. -->
+<script src="js/versao.js"></script>
+<!-- Traduções do app para inglês e espanhol (Configurações > Idioma) -->
+<script src="js/idiomas.js"></script>
+<script src="js/app.js"></script>
+
+</body>
+</html>
