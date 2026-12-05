@@ -39,21 +39,25 @@
 
   /* Marca */
   --brand: #9FB5C4;
-  --brand-soft: #E3EBF0;
+  --brand-soft: #D2DEE6;
   --grad-center: #9FB5C4;      /* centro do degradê circular do fundo */
   --warm: #F4C2A8;             /* complementar (pêssego) */
-  --warm-text: #9E4F35;         /* 4,8:1 sobre --brand-soft */
-  --accent-text: #4B697D;       /* 4,8:1 sobre --brand-soft, 5,8:1 sobre branco */
+  --warm-text: #8E4630;         /* 5,0:1 sobre --brand-soft, 6,1:1 sobre --surface */
+  --accent-text: #41606F;       /* 4,9:1 sobre --brand-soft, 6,0:1 sobre --surface */
   /* Contorno de foco do teclado: pelo menos 3:1 com o fundo (WCAG 1.4.11). Nos painéis noturnos vira pêssego. */
   --foco: var(--accent-text);
 
-  /* Fundos, superfícies e textos */
-  --bg: #F7F9FB;
-  --surface: #FFFFFF;
+  /* Fundos, superfícies e textos.
+     Sem branco puro: o branco #FFFFFF brilha demais e cansa a vista, ainda mais à noite.
+     O fundo e os cartões são um cinza-azulado suave, puxado para a cor da marca
+     (luminosidade L* 93 e 95, contra 100 do branco). Os textos foram escurecidos um pouco
+     para manter o contraste acima de 4,5:1 em todos os fundos. */
+  --bg: #E5EBEF;
+  --surface: #EEF2F5;
   --text: #2E3D48;
-  --muted: #5B6B77;
-  --line: #D8E2E9;
-  --nav-bg: rgba(247, 249, 251, 0.92);
+  --muted: #4E5E6A;             /* 4,9:1 sobre --brand-soft, 5,6:1 sobre --bg */
+  --line: #C5D3DC;
+  --nav-bg: rgba(229, 235, 239, 0.92);
 
   /* Botões */
   --btn-bg: #4F6E82;
@@ -63,7 +67,7 @@
   --esforco-1: #F2A7A7;
   --esforco-2: #D9534F;
   --esforco-3: #8E1C1C;
-  --bola-vazia: #C9D5DD;
+  --bola-vazia: #B4C3CE;
 
   /* Painel noturno do sono (fica escuro nos dois temas) */
   --night-1: #3E5B6D;
@@ -77,22 +81,22 @@
 
   /* Energia ao acordar (escala de 1 a 5 em bolinhas amarelas) */
   --energia: #F2C230;
-  --energia-borda: #C99A0E;
+  --energia-borda: #A67D00;
   /* Gráfico de horas dormidas (azul validado para contraste e daltonismo) */
   --grafico-barra: #2F7DC1;
   --grafico-faixa: rgba(47, 125, 193, 0.10);
   /* Períodos do dia */
   --manha: #FBE7C2;
   --tarde: #F9D9C8;
-  --noite: #DCE6EC;
+  --noite: #D2DEE6;
   /* Barra de abas do celular e sombras */
-  --barra-abas: rgba(247, 249, 251, 0.96);
+  --barra-abas: rgba(229, 235, 239, 0.96);
   --sombra: 0 18px 40px -24px rgba(47, 70, 85, 0.35);
   /* Check-in emocional: tensão antes de dormir (lilás) e humor ao acordar (verde) */
-  --emocao: #8E7CC3;
-  --humor: #3F9A6A;
+  --emocao: #7D6BB8;
+  --humor: #378A5E;
   /* Hidratação (rotina mínima) */
-  --agua: #5AA7DA;
+  --agua: #3F8CC0;
   /* Ações irreversíveis (excluir conta) */
   --perigo: #B3261E;
   --perigo-texto: #FFFFFF;
@@ -380,6 +384,8 @@ a { color: inherit; }
   border-radius: 999px;
   margin-bottom: 18px;
 }
+/* O selo do topo é uma frase inteira: em maiúsculas ficaria pesado de ler, e em várias linhas a pílula viraria oval. */
+.hero .eyebrow { max-width: 410px; text-wrap: balance; font-size: 0.92rem; letter-spacing: 0; text-transform: none; line-height: 1.45; border-radius: 16px; padding: 8px 14px; }
 .hero h1 { font-size: clamp(2.1rem, 4.6vw, 3.4rem); }
 .lead { font-size: 1.12rem; color: var(--muted); max-width: 560px; }
 .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
@@ -1032,9 +1038,9 @@ fieldset.campo { display: block; }
 .tema-opcoes .pilula span { display: inline-flex; align-items: center; gap: 8px; }
 /* Amostras que mostram cada tema (cores fixas de propósito) */
 i.tema-amostra { width: 14px; height: 14px; display: inline-block; border-radius: 50%; border: 1px solid var(--line); }
-i.tema-amostra.claro { background: #F7F9FB; }
+i.tema-amostra.claro { background: #E5EBEF; }
 i.tema-amostra.escuro { background: #131B21; }
-i.tema-amostra.sistema { background: linear-gradient(90deg, #F7F9FB 50%, #131B21 50%); }
+i.tema-amostra.sistema { background: linear-gradient(90deg, #E5EBEF 50%, #131B21 50%); }
 
 /* ---------- 16. RELAXAR (relógio e sons) ---------- */
 .palco-noturno {
@@ -1995,7 +2001,7 @@ h1:focus { outline: none; }
 .mock-som i::after { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--v); border-radius: 3px; background: var(--sono-arco); }
 
 /* Relatório: papel branco nos dois temas, como o relatório de verdade */
-.mock-papel { background: #FFFFFF; color: #1D2A33; border-color: #D8E2E9; }
+.mock-papel { background: #EEF2F5; color: #1D2A33; border-color: #C5D3DC; }
 .papel-selo { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #4F6E82; }
 .papel-nome { display: block; margin: 4px 0 12px; font: 700 1.1rem var(--font-title); }
 .papel-resumo { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }

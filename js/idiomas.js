@@ -985,6 +985,7 @@ self.RITMO_TRADUCOES = {
     ["Você", "You", "Tú"],
     ["Você chegou ao limite de 300 eventos. Apague alguns que não usa mais para abrir espaço.", "You've reached the limit of 300 events. Delete some you no longer use to make room.", "Llegaste al límite de 300 eventos. Borra algunos que ya no uses para liberar espacio."],
     ["Você está sem internet. Conecte-se para continuar.", "You're offline. Connect to continue.", "No tienes internet. Conéctate para continuar."],
+    ["Você já mandou 30 mensagens nos últimos 30 dias. Tente de novo daqui a alguns dias.", "You have already sent 30 messages in the last 30 days. Try again in a few days.", "Ya enviaste 30 mensajes en los últimos 30 días. Intenta de nuevo en unos días."],
     ["Você já mandou muitas mensagens hoje. Tente de novo amanhã.", "You have already sent a lot of messages today. Try again tomorrow.", "Ya enviaste muchos mensajes hoy. Intenta de nuevo mañana."],
     ["Você pode excluir a sua conta quando quiser, em Configurações > Privacidade > Excluir minha conta. Tudo é apagado na hora.", "You can delete your account whenever you want, in Settings > Privacy > Delete my account. Everything is erased right away.", "Puedes eliminar tu cuenta cuando quieras, en Configuración > Privacidad > Eliminar mi cuenta. Todo se borra al momento."],
     ["Você também pode reclamar diretamente à ANPD.", "You can also file a complaint directly with the ANPD.", "También puedes reclamar directamente ante la ANPD."],

@@ -8,7 +8,7 @@
   "start_url": "./#rotina",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#F7F9FB",
+  "background_color": "#E5EBEF",
   "theme_color": "#4F6E82",
   "categories": ["health", "lifestyle", "productivity"],
   "icons": [

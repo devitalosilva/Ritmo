@@ -7,4 +7,4 @@
      todo mundo receber os arquivos novos e apaga o cache antigo.
    Formato: MAIOR.MENOR.CORREÇÃO (ex.: 4.0.1 para uma correção, 4.1.0 para novidade).
    ========================================================= */
-self.RITMO_VERSAO = Object.freeze({ numero: "4.6.0", data: "2026-12-02" });
+self.RITMO_VERSAO = Object.freeze({ numero: "4.6.2", data: "2026-12-02" });

@@ -61,7 +61,7 @@ As ações dos workflows ficam fixadas pelo commit exato, com a versão num come
 - **Domínio novo** (API): libere na diretiva certa da CSP e rode `scripts/verificar-csp.sh`. Hoje o site só conversa com ele mesmo e com o Supabase do projeto. Fontes, estilos, scripts e imagens de terceiros não entram: eles mandariam o IP de quem visita para outra empresa, e o `verificar-csp.sh` falha se a CSP liberar um endereço externo para eles. Precisa de outra fonte ou biblioteca? Baixe o arquivo para `fonts/` ou `vendor/`.
 - **Texto que vem do banco ou do usuário** entra na tela por `textContent` ou passa por `escaparHtml()`. Dados lidos do servidor ou do armazenamento local passam por `normalizarEvento`, `normalizarRegistro`, `normalizarCheckins`, `normalizarUsuario`, `lerCopia` e `lerFila` antes de serem usados.
 - **Chaves do Supabase**: no site vai só a chave pública (`sb_publishable_...`). `chavePublica()` se recusa a iniciar com uma chave secreta ou `service_role`.
-- **Cores e fontes** vêm dos tokens do `:root` em `css/app.css`. Usando os tokens, o tema escuro funciona sem regra extra. Texto precisa de contraste de 4,5:1 com o fundo (3:1 para contornos e ícones); o contorno de foco usa `--foco`, que vira pêssego nos painéis noturnos.
+- **Cores e fontes** vêm dos tokens do `:root` em `css/app.css`. Usando os tokens, o tema escuro funciona sem regra extra. Texto precisa de contraste de 4,5:1 com o fundo (3:1 para contornos e ícones); o contorno de foco usa `--foco`, que vira pêssego nos painéis noturnos. O modo claro não usa branco puro: o fundo (`--bg`, `#E5EBEF`) e os cartões (`--surface`, `#EEF2F5`) são um cinza-azulado suave, para não cansar a vista. Só o relatório impresso continua branco, porque vai para o papel.
 - **Acessibilidade**: botão só com ícone leva `aria-label`; botão com texto visível não leva `aria-label` (o nome falado precisa conter o que aparece). Tudo que é clicável precisa ser `button`, `a` ou campo de formulário, para funcionar pelo teclado.
 - **Títulos** em português usam maiúscula só na primeira palavra.
 
@@ -170,7 +170,7 @@ Rode os arquivos de `supabase/migrations/` em ordem para recriar o banco. Para u
 | `registros_sono` | Uma noite por data: deitar, acordar, latência, despertares, energia e humor. `origem` e `id_externo` ficam reservados para integrações. |
 | `checkins_diarios` | Um dia por data: ritual, rotina mínima, dia de descanso, água e o check-in da noite (estresse, ansiedade e fadiga, os três juntos ou nenhum). |
 | `integracoes` | Reservada para conexões futuras com apps de saúde. |
-| `feedbacks` | Mensagens de Relatar problema, Sugerir funcionalidade e Feedback geral. O site só insere; a leitura é pelo painel do Supabase. |
+| `feedbacks` | Mensagens de Relatar problema, Sugerir funcionalidade e Feedback geral. O site só insere; a leitura é pelo painel do Supabase. Cada conta manda no máximo 5 por dia e 30 a cada 30 dias. |
 
 Como as permissões funcionam:
 
