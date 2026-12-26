@@ -40,24 +40,25 @@
   /* Marca */
   --brand: #9FB5C4;
   --brand-soft: #D2DEE6;
-  --grad-center: #9FB5C4;      /* centro do degradê circular do fundo */
+  --fundo: #C2D0DA;            /* fundo das páginas: uma cor só, azul-acinzentado */
   --warm: #F4C2A8;             /* complementar (pêssego) */
-  --warm-text: #8E4630;         /* 5,0:1 sobre --brand-soft, 6,1:1 sobre --surface */
-  --accent-text: #41606F;       /* 4,9:1 sobre --brand-soft, 6,0:1 sobre --surface */
+  --warm-text: #7F3C28;         /* 5,2:1 sobre --fundo, 5,9:1 sobre --brand-soft */
+  --accent-text: #3A5766;       /* 4,9:1 sobre --fundo, 5,6:1 sobre --brand-soft */
   /* Contorno de foco do teclado: pelo menos 3:1 com o fundo (WCAG 1.4.11). Nos painéis noturnos vira pêssego. */
   --foco: var(--accent-text);
 
   /* Fundos, superfícies e textos.
      Sem branco puro: o branco #FFFFFF brilha demais e cansa a vista, ainda mais à noite.
-     O fundo e os cartões são um cinza-azulado suave, puxado para a cor da marca
-     (luminosidade L* 93 e 95, contra 100 do branco). Os textos foram escurecidos um pouco
-     para manter o contraste acima de 4,5:1 em todos os fundos. */
+     --fundo é a cor da página, um azul-acinzentado sem degradê, a meio caminho entre a cor da
+     marca e os cartões. --surface são os cartões e --bg, os campos e quadros dentro deles.
+     Os textos mantêm contraste acima de 4,5:1 em todos esses fundos. */
   --bg: #E5EBEF;
   --surface: #EEF2F5;
   --text: #2E3D48;
-  --muted: #4E5E6A;             /* 4,9:1 sobre --brand-soft, 5,6:1 sobre --bg */
+  --muted: #45545F;             /* 5,0:1 sobre --fundo, 6,5:1 sobre --bg */
   --line: #C5D3DC;
-  --nav-bg: rgba(229, 235, 239, 0.92);
+  --contorno: #8FA5B4;          /* linhas e botões de contorno direto sobre --fundo, onde --line some */
+  --nav-bg: rgba(194, 208, 218, 0.92);
 
   /* Botões */
   --btn-bg: #4F6E82;
@@ -90,7 +91,7 @@
   --tarde: #F9D9C8;
   --noite: #D2DEE6;
   /* Barra de abas do celular e sombras */
-  --barra-abas: rgba(229, 235, 239, 0.96);
+  --barra-abas: rgba(229, 235, 239, 0.97);
   --sombra: 0 18px 40px -24px rgba(47, 70, 85, 0.35);
   /* Check-in emocional: tensão antes de dormir (lilás) e humor ao acordar (verde) */
   --emocao: #7D6BB8;
@@ -115,7 +116,7 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --brand-soft: #22313B;
-    --grad-center: #2B3C48;
+    --fundo: #131B21;
     --warm: #6B4A3B;
     --warm-text: #F4C2A8;
     --accent-text: #9FB5C4;
@@ -124,6 +125,7 @@
     --text: #E4ECF1;
     --muted: #A7B7C2;
     --line: #2C3A44;
+    --contorno: #2C3A44;
     --nav-bg: rgba(19, 27, 33, 0.92);
     --btn-bg: #9FB5C4;
     --btn-text: #132029;
@@ -160,7 +162,7 @@
 /* Modo escuro forçado: <html data-theme="dark">. Mantenha igual ao bloco acima. */
 :root[data-theme="dark"] {
   --brand-soft: #22313B;
-  --grad-center: #2B3C48;
+  --fundo: #131B21;
   --warm: #6B4A3B;
   --warm-text: #F4C2A8;
   --accent-text: #9FB5C4;
@@ -169,6 +171,7 @@
   --text: #E4ECF1;
   --muted: #A7B7C2;
   --line: #2C3A44;
+  --contorno: #2C3A44;
   --nav-bg: rgba(19, 27, 33, 0.92);
   --btn-bg: #9FB5C4;
   --btn-text: #132029;
@@ -216,7 +219,7 @@ html {
 }
 body {
   margin: 0;
-  background: var(--bg);
+  background: var(--fundo);
   color: var(--text);
   font-family: var(--font-body);
   font-size: 1rem;
@@ -232,15 +235,6 @@ body::before {
   background: var(--nav-bg);
   z-index: 10;
 }
-/* Fundo: degradê circular a partir de --grad-center, fixo atrás do conteúdo */
-.bg-glow {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background: radial-gradient(circle at 50% 30%, var(--grad-center) 0%, var(--bg) 70%);
-}
-
 h1, h2, h3 {
   font-family: var(--font-title);
   font-weight: 700;
@@ -275,7 +269,7 @@ a { color: inherit; }
   background: var(--nav-bg);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--contorno);
 }
 .nav-inner {
   max-width: 1100px;
@@ -335,7 +329,7 @@ a { color: inherit; }
 }
 .btn:hover { filter: brightness(1.06); transform: translateY(-1px); }
 .btn:disabled { opacity: 0.6; cursor: progress; transform: none; }
-.btn-ghost { background: transparent; color: var(--text); border: 1px solid var(--line); }
+.btn-ghost { background: transparent; color: var(--text); border: 1px solid var(--contorno); }
 .btn-ghost:hover { background: var(--brand-soft); }
 .btn-small { padding: 9px 18px; font-size: 0.9rem; white-space: nowrap; }
 
@@ -361,10 +355,7 @@ a { color: inherit; }
 }
 
 /* ---------- 6. HERO (topo da página inicial) ---------- */
-.hero {
-  padding: 72px 0 80px;
-  background: radial-gradient(ellipse at 90% 0%, color-mix(in srgb, var(--warm) 45%, transparent), transparent 60%);
-}
+.hero { padding: 72px 0 80px; }
 .hero-grid {
   display: grid;
   grid-template-columns: 1.1fr 0.9fr;
@@ -598,7 +589,6 @@ a { color: inherit; }
   border: 1px solid color-mix(in srgb, #F4C2A8 55%, transparent);
   color: var(--night-text);
 }
-.nota-calculo { margin: 14px 0 0; font-size: 0.8rem; color: var(--night-muted); max-width: 62ch; }
 
 /* 10b. A grade de Minha rotina (dia, eventos, formulário e calendário) fica na seção 35 */
 .cartao h2 { font-size: 1.3rem; }
@@ -760,7 +750,6 @@ fieldset.campo { display: block; }
   gap: 12px;
   align-items: center;
 }
-.agenda.sem-acoes .agenda-item { grid-template-columns: var(--col-hora) 20px minmax(0, 1fr); }
 .agenda-item time {
   font-family: var(--font-title);
   font-weight: 700;
@@ -804,9 +793,14 @@ fieldset.campo { display: block; }
   background: var(--warm);
   color: var(--text);
 }
-.agenda-excluir {
-  width: 34px;
-  height: 34px;
+/* Botões do evento: editar (lápis) e excluir (×) */
+.agenda-acoes { display: flex; align-items: center; }
+.evento-botao {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  display: grid;
+  place-items: center;
   border-radius: 50%;
   border: 1px solid transparent;
   background: transparent;
@@ -815,7 +809,8 @@ fieldset.campo { display: block; }
   line-height: 1;
   cursor: pointer;
 }
-.agenda-excluir:hover { border-color: var(--line); color: var(--text); background: var(--bg); }
+.evento-botao .ic { width: 18px; height: 18px; }
+.evento-botao:hover { border-color: var(--line); color: var(--text); background: var(--surface); }
 .agenda-vazia { text-align: center; padding: 28px 12px; color: var(--muted); }
 .agenda-vazia .esforco { margin-bottom: 12px; }
 
@@ -1038,9 +1033,9 @@ fieldset.campo { display: block; }
 .tema-opcoes .pilula span { display: inline-flex; align-items: center; gap: 8px; }
 /* Amostras que mostram cada tema (cores fixas de propósito) */
 i.tema-amostra { width: 14px; height: 14px; display: inline-block; border-radius: 50%; border: 1px solid var(--line); }
-i.tema-amostra.claro { background: #E5EBEF; }
+i.tema-amostra.claro { background: #C2D0DA; }
 i.tema-amostra.escuro { background: #131B21; }
-i.tema-amostra.sistema { background: linear-gradient(90deg, #E5EBEF 50%, #131B21 50%); }
+i.tema-amostra.sistema { background: linear-gradient(90deg, #C2D0DA 50%, #131B21 50%); }
 
 /* ---------- 16. RELAXAR (relógio e sons) ---------- */
 .palco-noturno {
@@ -1320,10 +1315,10 @@ h1:focus { outline: none; }
 .lista-periodo { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .item-periodo {
   display: grid;
-  grid-template-columns: 44px 10px minmax(0, 1fr) auto;
+  grid-template-columns: 44px 10px minmax(0, 1fr) auto 40px;
   align-items: center;
   gap: 10px;
-  padding: 9px 10px;
+  padding: 5px 4px 5px 10px;
   border-radius: 12px;
   background: var(--bg);
 }
@@ -1687,7 +1682,7 @@ h1:focus { outline: none; }
 .rel-tabela { width: 100%; border-collapse: collapse; font-size: 11.5px; font-variant-numeric: tabular-nums; }
 .rel-tabela th, .rel-tabela td { padding: 6px 5px; border-bottom: 1px solid #E3EBF0; text-align: left; white-space: nowrap; }
 .rel-tabela th { color: #5B6B77; font-weight: 600; }
-.rel-notas ul { margin: 0; padding-left: 18px; color: #4A5A66; }
+.rel .rel-rodape { margin-top: 18px; font-size: 11.5px; }
 .relatorio-impressao { display: none; }
 
 /* Sua conta: sair e excluir */
@@ -1718,7 +1713,7 @@ h1:focus { outline: none; }
 @media print {
   @page { size: A4 landscape; margin: 12mm; } /* tabela larga: página deitada */
   :root, body { background: #FFFFFF !important; padding: 0 !important; }
-  body::before, .bg-glow { display: none !important; }
+  body::before { display: none !important; }
   body > *:not(.relatorio-impressao) { display: none !important; }
   .relatorio-impressao { display: block !important; }
   .rel { padding: 0; }
@@ -1748,13 +1743,12 @@ h1:focus { outline: none; }
 }
 
 /* Cabeçalho: "Criar conta" em destaque e "Entrar" discreto para quem ainda não entrou */
-#btn-conta:not(.conectado) { background: transparent; color: var(--text); border: 1px solid var(--line); }
+#btn-conta:not(.conectado) { background: transparent; color: var(--text); border: 1px solid var(--contorno); }
 #btn-conta:not(.conectado):hover { background: var(--brand-soft); }
 
 /* Títulos de seção centralizados */
 .section-head.centro { margin-inline: auto; text-align: center; }
 .section-head h2 { font-size: clamp(1.7rem, 3.4vw, 2.4rem); }
-.secao-tinta { background: color-mix(in srgb, var(--brand-soft) 55%, transparent); }
 .btn-grande { padding: 16px 30px; font-size: 1.05rem; }
 
 /* 22a. Hero */
@@ -2116,8 +2110,7 @@ h1:focus { outline: none; }
   margin-top: 24px;
   padding: 56px 0 40px;
   text-align: left;
-  border-top: 1px solid var(--line);
-  background: color-mix(in srgb, var(--surface) 65%, transparent);
+  border-top: 1px solid var(--contorno);
 }
 .rodape-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) repeat(2, minmax(0, 1fr)) minmax(0, 1.3fr); gap: 32px; }
 .rodape-grid h3 { margin: 0 0 12px; font: 700 0.78rem var(--font-body); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
@@ -2126,7 +2119,7 @@ h1:focus { outline: none; }
 .rodape-grid a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .rodape-grid p { margin: 8px 0 0; }
 .rodape-marca .brand { font-size: 1.5rem; }
-.rodape-base { margin: 36px 0 0; padding-top: 20px; border-top: 1px solid var(--line); font-size: 0.85rem; }
+.rodape-base { margin: 36px 0 0; padding-top: 20px; border-top: 1px solid var(--contorno); font-size: 0.85rem; }
 
 /* 22l. Aparecer ao rolar (só quando o aparelho não pede menos movimento) */
 .js-revelar .revelar {
@@ -2555,6 +2548,7 @@ html[data-sessao] #view-inicio { visibility: hidden; }
   .auth-body { padding: 22px; }
   .agenda { --col-hora: 46px; }
   .agenda-item { gap: 10px; }
+  .agenda-acoes { flex-direction: column; }
   .agenda::before { left: calc(var(--col-hora) + 10px + 9px); }
   .cal-semana, .cal-grade { gap: 4px; }
   .cal-dia { min-height: 52px; padding: 5px 1px 10px; border-radius: 10px; }
@@ -2616,7 +2610,7 @@ html[data-sessao] #view-inicio { visibility: hidden; }
     background: var(--nav-bg);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
-    border-bottom: 1px solid var(--line);
+    border-bottom: 1px solid var(--contorno);
   }
   .app-avatar {
     display: grid;
@@ -2631,7 +2625,7 @@ html[data-sessao] #view-inicio { visibility: hidden; }
     font: 700 1rem var(--font-title);
     cursor: pointer;
   }
-  .app-avatar[aria-expanded="true"] { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--btn-bg); }
+  .app-avatar[aria-expanded="true"] { box-shadow: 0 0 0 3px var(--fundo), 0 0 0 5px var(--btn-bg); }
   .app-marca {
     justify-self: center;
     display: inline-flex;
@@ -2848,12 +2842,12 @@ html[data-sessao] #view-inicio { visibility: hidden; }
     border-radius: 50%;
     background: var(--btn-bg);
     color: var(--btn-text);
-    box-shadow: 0 0 0 6px var(--bg), var(--sombra);
+    box-shadow: 0 0 0 6px var(--fundo), var(--sombra);
     cursor: pointer;
     transition: box-shadow 0.25s;
   }
   .app-mais .app-ic { width: 30px; height: 30px; stroke-width: 2.2; }
-  html[data-menu] .app-mais { box-shadow: 0 0 0 6px var(--bg), 0 0 0 12px color-mix(in srgb, var(--btn-bg) 35%, transparent), 0 0 34px color-mix(in srgb, var(--btn-bg) 55%, transparent); }
+  html[data-menu] .app-mais { box-shadow: 0 0 0 6px var(--fundo), 0 0 0 12px color-mix(in srgb, var(--btn-bg) 35%, transparent), 0 0 34px color-mix(in srgb, var(--btn-bg) 55%, transparent); }
 
   /* --- Menu do + : fundo escuro e três pílulas que sobem --- */
   html[data-app] .app-menu:not([hidden]) { position: fixed; inset: 0; z-index: 45; display: block; }
@@ -3253,7 +3247,7 @@ html[data-movido] #perfil-conta { display: none; }
     background: var(--nav-bg);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
-    border-bottom: 1px solid var(--line);
+    border-bottom: 1px solid var(--contorno);
   }
   .config-topo::after { content: ""; }
   .config-voltar {
@@ -3491,7 +3485,7 @@ html[data-movido] #perfil-conta { display: none; }
    ========================================================= */
 html[data-emoldurado] body > * { display: none !important; }
 html[data-emoldurado] body::after {
-  content: "Por segurança, o Ritmo só abre no próprio endereço: devitalosilva.github.io/Ritmo-rotina-sono";
+  content: "Por segurança, o Ritmo só abre no próprio endereço: devitalosilva.github.io/Ritmo";
   display: block;
   max-width: 34rem;
   margin: 15vh auto 0;

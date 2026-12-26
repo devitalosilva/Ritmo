@@ -165,7 +165,7 @@ const DB_CONFIG = {
   // Endereço oficial do site (GitHub Pages). Os links dos e-mails (confirmação e "Esqueci minha senha")
   // sempre voltam para ele. Cadastre o mesmo em Supabase > Authentication > URL Configuration.
   // Se trocar o endereço do site, troque aqui também (com a barra no fim e as maiúsculas iguais).
-  urlDoSite: "https://devitalosilva.github.io/Ritmo-rotina-sono/",
+  urlDoSite: "https://devitalosilva.github.io/Ritmo/",
 };
 
 /* Recusa chaves administrativas: sb_secret_... ou JWT com role "service_role" */
@@ -183,6 +183,7 @@ function chavePublica(chave) {
 
 /* Erro com mensagem pronta para mostrar ao usuário */
 class ErroAmigavel extends Error {}
+const EVENTO_SUMIU = "Esse evento não existe mais. Ele pode ter sido apagado em outro aparelho.";
 
 /* --- Modo Supabase (online) --- */
 const DB_SUPABASE = {
@@ -310,6 +311,14 @@ const DB_SUPABASE = {
     const { data, error } = await this.cliente.from("eventos").insert(this.paraBanco(evento)).select().single();
     if (error) throw this.erro(error);
     return this.doBanco(data);
+  },
+
+  /* Sem linha de volta = o evento foi apagado em outro aparelho */
+  async atualizarEvento(usuario, id, evento) {
+    const { data, error } = await this.cliente.from("eventos").update(this.paraBanco(evento)).eq("id", id).select();
+    if (error) throw this.erro(error);
+    if (!data || !data.length) throw new ErroAmigavel(EVENTO_SUMIU);
+    return this.doBanco(data[0]);
   },
 
   async excluirEvento(usuario, id) {
@@ -658,6 +667,14 @@ const DB_LOCAL = {
     return salvo;
   },
 
+  async atualizarEvento(usuario, id, evento) {
+    const eventos = await this.listarEventos(usuario);
+    if (!eventos.some((e) => e.id === id)) throw new ErroAmigavel(EVENTO_SUMIU);
+    const salvo = { ...evento, id };
+    armazenamento.gravar(CHAVES.eventos + usuario.email, eventos.map((e) => (e.id === id ? salvo : e)));
+    return salvo;
+  },
+
   async excluirEvento(usuario, id) {
     armazenamento.gravar(CHAVES.eventos + usuario.email, (await this.listarEventos(usuario)).filter((e) => e.id !== id));
   },
@@ -752,6 +769,7 @@ const DB_INDISPONIVEL = {
   async sair() {},
   async listarEventos() { return []; },
   async criarEvento() { throw this.falha(); },
+  async atualizarEvento() { throw this.falha(); },
   async excluirEvento() { throw this.falha(); },
   async salvarPerfil() { throw this.falha(); },
   async enviarFeedback() { throw this.falha(); },
@@ -825,6 +843,7 @@ function operacaoValida(op) {
   if (!ehObjeto(op)) return false;
   switch (op.tipo) {
     case "criarEvento": return typeof op.tempId === "string" && op.tempId.startsWith("local-") && ehObjeto(op.evento);
+    case "atualizarEvento": return typeof op.id === "string" && op.id.length <= 80 && ehObjeto(op.evento);
     case "excluirEvento": return typeof op.id === "string" && op.id.length <= 80;
     case "salvarRegistroSono": return ehObjeto(op.registro) && dataValida(op.registro.data);
     case "excluirRegistroSono": return dataValida(op.data);
@@ -879,6 +898,9 @@ function aplicarOperacao(dados, op, resultado) {
       dados.eventos = [...dados.eventos.filter((e) => e.id !== op.tempId && e.id !== ev.id), ev];
       break;
     }
+    case "atualizarEvento":
+      dados.eventos = dados.eventos.map((e) => (e.id === op.id ? { ...e, ...(resultado || op.evento), id: op.id } : e));
+      break;
     case "excluirEvento":
       dados.eventos = dados.eventos.filter((e) => e.id !== op.id);
       break;
@@ -917,22 +939,29 @@ function comFila(copia, fila) {
   return dados;
 }
 
-/* Põe uma alteração na fila (junta com a anterior quando é o mesmo dia ou o perfil) */
+/* Põe uma alteração na fila (junta com a anterior quando é o mesmo dia, o mesmo evento ou o perfil) */
 function enfileirar(usuario, op) {
   const fila = lerFila(usuario.id);
   const emEnvio = sinc.rodando ? 1 : 0; // a primeira da fila pode estar sendo enviada agora
   const ultima = fila.length > emEnvio ? fila[fila.length - 1] : null;
   op = { ...op, criadoEm: Date.now() };
 
-  if (op.tipo === "excluirEvento" && String(op.id).startsWith("local-")) {
-    // O evento nem chegou ao servidor: basta tirar a criação da fila
+  if (["atualizarEvento", "excluirEvento"].includes(op.tipo) && String(op.id).startsWith("local-")) {
+    // O evento nem chegou ao servidor: basta mudar (ou tirar) a criação que está na fila
     const i = fila.findIndex((o, n) => n >= emEnvio && o.tipo === "criarEvento" && o.tempId === op.id);
-    if (i >= 0) { fila.splice(i, 1); gravarFila(usuario.id, fila); return; }
+    if (i >= 0) {
+      if (op.tipo === "excluirEvento") fila.splice(i, 1);
+      else fila[i].evento = op.evento;
+      gravarFila(usuario.id, fila);
+      return;
+    }
   }
   if (ultima && ultima.tipo === op.tipo && op.tipo === "salvarCheckin" && ultima.data === op.data) {
     ultima.campos = { ...ultima.campos, ...op.campos };
   } else if (ultima && ultima.tipo === op.tipo && op.tipo === "salvarRegistroSono" && ultima.registro.data === op.registro.data) {
     ultima.registro = op.registro;
+  } else if (ultima && ultima.tipo === op.tipo && op.tipo === "atualizarEvento" && ultima.id === op.id) {
+    ultima.evento = op.evento;
   } else if (ultima && ultima.tipo === op.tipo && op.tipo === "salvarPerfil") {
     ultima.campos = { ...ultima.campos, ...op.campos };
   } else {
@@ -946,6 +975,7 @@ function enviarOperacao(op) {
   const u = estado.usuario;
   switch (op.tipo) {
     case "criarEvento": return DB_SUPABASE.criarEvento(u, op.evento);
+    case "atualizarEvento": return DB_SUPABASE.atualizarEvento(u, op.id, op.evento);
     case "excluirEvento": return DB_SUPABASE.excluirEvento(u, op.id);
     case "salvarRegistroSono": return DB_SUPABASE.salvarRegistroSono(u, op.registro);
     case "excluirRegistroSono": return DB_SUPABASE.excluirRegistroSono(u, op.data);
@@ -1080,6 +1110,10 @@ const DB_OFFLINE = Object.assign(Object.create(DB_SUPABASE), {
     const op = { tipo: "criarEvento", tempId: `local-${gerarId()}`, evento: { ...evento } };
     return this.gravar(usuario, op, () => DB_SUPABASE.criarEvento(usuario, evento), { ...evento, id: op.tempId });
   },
+  atualizarEvento(usuario, id, evento) {
+    const op = { tipo: "atualizarEvento", id, evento: { ...evento } };
+    return this.gravar(usuario, op, () => DB_SUPABASE.atualizarEvento(usuario, id, evento), { ...evento, id });
+  },
   excluirEvento(usuario, id) {
     return this.gravar(usuario, { tipo: "excluirEvento", id }, () => DB_SUPABASE.excluirEvento(usuario, id));
   },
@@ -1148,9 +1182,10 @@ async function sincronizar() {
       gravarCopia(id, aplicarOperacao(lerCopia(id) || copiaVazia(estado.usuario), op, resultado));
       let resto = lerFila(id).slice(1);
       if (op.tipo === "criarEvento" && resultado && resultado.id) {
-        // Troca o id provisório pelo do banco na tela e no que ainda está na fila
-        resto = resto.map((o) => (o.tipo === "excluirEvento" && o.id === op.tempId ? { ...o, id: resultado.id } : o));
+        // Troca o id provisório pelo do banco na tela, no evento em edição e no que ainda está na fila
+        resto = resto.map((o) => (["atualizarEvento", "excluirEvento"].includes(o.tipo) && o.id === op.tempId ? { ...o, id: resultado.id } : o));
         estado.eventos.forEach((ev) => { if (ev.id === op.tempId) ev.id = resultado.id; });
+        if (estado.eventoEditando && estado.eventoEditando.id === op.tempId) estado.eventoEditando.id = resultado.id;
       }
       gravarFila(id, resto);
       enviadas += 1;
@@ -1327,6 +1362,7 @@ const estado = {
   emoPeriodo: 30, // período do histórico emocional: 7, 30 ou 0 (tudo)
   formSono: { data: null, sujo: false }, // data mostrada no registro rápido e se há edição não salva
   cor: CORES_EVENTO[0].cor, // cor escolhida no formulário
+  eventoEditando: null, // { id, origem } do evento aberto para editar (null = o formulário cria um evento novo)
   calendario: { ano: new Date().getFullYear(), mes: new Date().getMonth(), selecionado: null },
 };
 
@@ -1789,14 +1825,12 @@ function renderizarPainelHoje() {
       : `${lista} caem bem no horário de sono sugerido. Que tal antecipar esses eventos ou acordar um pouco mais tarde?`;
   }
 
-  const x = SONO_CONFIG.extraPorEsforco;
-  el("nota-calculo").textContent =
-    `Como calculamos: para cada dia, partimos de ${formatarDuracao(SONO_CONFIG.baseMinutos)} e somamos ${x[1]} min por evento leve, ` +
-    `${x[2]} por médio e ${x[3]} por pesado, dentro da faixa de ${formatarDuracao(SONO_CONFIG.minimoMinutos)} a ` +
-    `${formatarDuracao(SONO_CONFIG.maximoMinutos)} indicada para adultos, mais ${SONO_CONFIG.minutosParaAdormecer} min ` +
-    `para você pegar no sono. É uma estimativa e não substitui a orientação de um profissional de saúde.`;
-
   desenharRelogio(r.eventos, r.deitar, r.acordar, r.sono);
+}
+
+/* Lápis que abre o evento para editar (listas de Hoje, do dia no calendário e de Todos os eventos) */
+function botaoEditarHtml(ev) {
+  return `<button class="evento-botao" type="button" data-editar-evento="${escaparHtml(ev.id)}" aria-label="Editar ${escaparHtml(ev.nome)}"><svg class="ic" aria-hidden="true"><use href="#ic-editar"></use></svg></button>`;
 }
 
 /* Um evento na linha do tempo */
@@ -1816,7 +1850,10 @@ function itemAgendaHtml(ev, { excluir = false, conflito = false } = {}) {
           ${conflito ? '<span class="tag-conflito">No horário de sono</span>' : ""}
         </p>
       </div>
-      ${excluir ? `<button class="agenda-excluir" type="button" data-excluir="${escaparHtml(ev.id)}" aria-label="Excluir ${escaparHtml(ev.nome)}">×</button>` : ""}
+      <div class="agenda-acoes">
+        ${botaoEditarHtml(ev)}
+        ${excluir ? `<button class="evento-botao evento-excluir" type="button" data-excluir="${escaparHtml(ev.id)}" aria-label="Excluir ${escaparHtml(ev.nome)}">×</button>` : ""}
+      </div>
     </li>`;
 }
 
@@ -1911,7 +1948,7 @@ function iniciarCalendario() {
 }
 
 /* =========================================================
-   PÁGINA MINHA ROTINA: formulário, exclusão e exemplo
+   PÁGINA MINHA ROTINA: formulário (criar e editar), exclusão e exemplo
    ========================================================= */
 function mensagemEvento(texto, tipo = "") {
   const m = el("ev-msg");
@@ -2037,23 +2074,96 @@ function atualizarDuracaoEvento() {
     : `Dura ${formatarDuracao(minutos)}.`;
 }
 
+/* Seletor de esforço: preenche as bolas até o nível escolhido */
+function atualizarEsforcoEvento() {
+  const nivel = el("form-evento").elements.esforco.value || "1";
+  const seletor = el("ev-esforco");
+  seletor.dataset.nivel = nivel;
+  seletor.querySelectorAll(".op-esforco").forEach((op) => {
+    op.classList.toggle("ativo", op.querySelector("input").value === nivel);
+  });
+}
+
+/* ---------- Editar evento ----------
+   O formulário é o mesmo de Novo evento: muda o título, o texto do botão e ganha Cancelar.
+   No celular ele abre como folha; no computador, a página rola até ele.
+   A mudança vale para o evento inteiro (todos os dias em que ele se repete). */
+function preencherFormEvento(ev) {
+  const form = el("form-evento");
+  form.reset();
+  form.elements.nome.value = ev.nome;
+  form.elements.horario.value = ev.horario;
+  form.elements.horarioFim.value = ev.horarioFim || "";
+  el("ev-data").value = ev.dataInicio;
+  form.elements.frequencia.value = ev.frequencia;
+  form.elements["modo-mensal"].value = ev.semanasMes.length ? "semana" : "dias";
+  const marcar = (nome, valores) => form.querySelectorAll(`input[name="${nome}"]`).forEach((c) => { c.checked = valores.includes(Number(c.value)); });
+  marcar("dias", ev.diasSemana);
+  marcar("dias-mes", ev.diasMes);
+  marcar("semanas-mes", ev.semanasMes);
+  form.elements.esforco.value = String(ev.esforco);
+  el("ev-essencial").checked = ev.essencial;
+  el("ev-cor").value = ev.cor.toLowerCase();
+  selecionarCor(ev.cor, !CORES_EVENTO.some(({ cor }) => cor.toLowerCase() === ev.cor.toLowerCase()));
+  atualizarFormEvento();
+}
+
+/* Formulário em branco, pronto para um evento novo */
+function limparFormEvento() {
+  el("form-evento").reset();
+  el("ev-data").value = hojeChave();
+  selecionarCor(CORES_EVENTO[0].cor, false);
+  atualizarFormEvento();
+}
+
+/* Acerta o que depende dos campos e os textos de criar ou editar */
+function atualizarFormEvento() {
+  const editando = Boolean(estado.eventoEditando);
+  atualizarEsforcoEvento();
+  atualizarDuracaoEvento();
+  atualizarFrequencia();
+  el("titulo-novo").textContent = editando ? "Editar evento" : FOLHAS.evento.titulo;
+  el("folha-titulo-evento").textContent = editando ? "Editar evento" : FOLHAS.evento.titulo;
+  el("ev-salvar").textContent = editando ? "Salvar alterações" : "Adicionar evento";
+  el("ev-cancelar").hidden = !editando;
+}
+
+/* origem: id da lista em que a pessoa tocou no lápis (o foco volta para lá no fim) */
+function editarEvento(id, origem) {
+  const ev = estado.eventos.find((e) => e.id === id);
+  if (!ev) return;
+  const preparar = () => {
+    estado.eventoEditando = { id, origem };
+    preencherFormEvento(ev);
+  };
+  if (appAtivo()) { abrirFolha("evento", preparar); return; }
+  preparar();
+  mensagemEvento("");
+  rolarAte("cartao-evento");
+}
+
+function sairDaEdicao() {
+  if (!estado.eventoEditando) return;
+  estado.eventoEditando = null;
+  limparFormEvento();
+}
+
+/* As listas são redesenhadas ao salvar: acha o lápis do mesmo evento na mesma lista */
+function focarLapis({ id, origem }) {
+  const lapis = [...document.querySelectorAll(`#${origem} [data-editar-evento]`)].find((b) => b.dataset.editarEvento === id);
+  if (!lapis || lapis.offsetParent === null) return false;
+  lapis.focus({ preventScroll: true });
+  return true;
+}
+
 function iniciarRotina() {
   const form = el("form-evento");
   el("ev-data").value = hojeChave();
   el("ev-horario").addEventListener("input", atualizarDuracaoEvento);
   el("ev-horario-fim").addEventListener("input", atualizarDuracaoEvento);
 
-  /* Seletor de esforço: preenche as bolas até o nível escolhido */
-  const seletor = el("ev-esforco");
-  const atualizarEsforco = () => {
-    const nivel = form.elements.esforco.value || "1";
-    seletor.dataset.nivel = nivel;
-    seletor.querySelectorAll(".op-esforco").forEach((op) => {
-      op.classList.toggle("ativo", op.querySelector("input").value === nivel);
-    });
-  };
-  seletor.addEventListener("change", atualizarEsforco);
-  atualizarEsforco();
+  el("ev-esforco").addEventListener("change", atualizarEsforcoEvento);
+  atualizarEsforcoEvento();
 
   /* Frequência e data */
   form.addEventListener("change", (e) => {
@@ -2091,7 +2201,7 @@ function iniciarRotina() {
   el("ev-cor").addEventListener("input", (e) => selecionarCor(e.target.value, true));
   selecionarCor(CORES_EVENTO[0].cor, false);
 
-  /* Salvar evento */
+  /* Salvar evento (novo ou em edição) */
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (!estado.usuario) return;
@@ -2116,7 +2226,7 @@ function iniciarRotina() {
     if (mensalPorSemana && !diasSemana.length) { mensagemEvento("Marque pelo menos um dia da semana.", "erro"); return; }
     if (frequencia === "mensal" && !mensalPorSemana && !diasMes.length) { mensagemEvento("Marque pelo menos um dia do mês.", "erro"); return; }
 
-    const novo = {
+    const dados = {
       nome,
       horario,
       horarioFim: horarioFim || null,
@@ -2133,8 +2243,12 @@ function iniciarRotina() {
     const botao = el("ev-salvar");
     botao.disabled = true;
     try {
-      const salvo = normalizarEvento(await DB.criarEvento(estado.usuario, novo));
-      estado.eventos.push(salvo);
+      const edicao = estado.eventoEditando;
+      const salvo = normalizarEvento(edicao
+        ? await DB.atualizarEvento(estado.usuario, edicao.id, dados)
+        : await DB.criarEvento(estado.usuario, dados));
+      if (edicao) estado.eventos = estado.eventos.map((ev) => (ev.id === edicao.id ? salvo : ev));
+      else estado.eventos.push(salvo);
       if (salvo.frequencia === "unica") {
         const d = lerData(salvo.dataInicio);
         estado.calendario.ano = d.getFullYear();
@@ -2142,23 +2256,39 @@ function iniciarRotina() {
         estado.calendario.selecionado = salvo.dataInicio;
       }
       renderizarRotina();
-      campos.nome.value = "";
-      campos.horario.value = "";
-      campos.horarioFim.value = "";
-      atualizarDuracaoEvento();
-      el("ev-essencial").checked = false;
+      if (!edicao) {
+        campos.nome.value = "";
+        campos.horario.value = "";
+        campos.horarioFim.value = "";
+        atualizarDuracaoEvento();
+        el("ev-essencial").checked = false;
+      } else if (folhaAberta !== "evento") sairDaEdicao(); // no celular, quem sai da edição é a folha, ao fechar
       const quando = salvo.horarioFim ? `das ${salvo.horario} às ${salvo.horarioFim}` : `às ${horario}`;
-      mensagemEvento(`“${nome}” adicionado: ${descreverFrequencia(salvo).toLowerCase()}, ${quando}.${avisoGuardado()}`, "ok");
+      mensagemEvento(`“${nome}” ${edicao ? "atualizado" : "adicionado"}: ${descreverFrequencia(salvo).toLowerCase()}, ${quando}.${avisoGuardado()}`, "ok");
       // Dica no momento certo: hábitos que atrapalham o sono
       const minutosEvento = paraMinutos(horario);
       if (/caf[eé]|energ[eé]tico/i.test(nome) && minutosEvento >= 14 * 60) mostrarDica("cafeina");
       else if (salvo.esforco === 3 && minutosEvento >= 19 * 60) mostrarDica("exercicio");
       else if (/jant|refei/i.test(nome) && minutosEvento >= 21 * 60) mostrarDica("refeicao");
-      campos.nome.focus();
+      if (!edicao) campos.nome.focus();
+      else if (folhaAberta !== "evento") focarLapis(edicao);
     } catch (err) {
       mensagemEvento(err instanceof ErroAmigavel ? err.message : "Não deu para salvar o evento agora. Tente de novo em instantes.", "erro");
     }
     botao.disabled = false;
+  });
+
+  /* Editar evento: o lápis de qualquer lista da página */
+  el("rotina-app").addEventListener("click", (e) => {
+    const lapis = e.target.closest("[data-editar-evento]");
+    if (lapis && estado.usuario) editarEvento(lapis.dataset.editarEvento, lapis.closest("[id]").id);
+  });
+  el("ev-cancelar").addEventListener("click", () => {
+    if (folhaAberta === "evento") { fecharFolha(); return; }
+    const edicao = estado.eventoEditando;
+    sairDaEdicao();
+    mensagemEvento("");
+    if (edicao) focarLapis(edicao);
   });
 
   /* Excluir evento */
@@ -2170,6 +2300,7 @@ function iniciarRotina() {
     try {
       await DB.excluirEvento(estado.usuario, id);
       estado.eventos = estado.eventos.filter((ev) => ev.id !== id);
+      if (estado.eventoEditando && estado.eventoEditando.id === id) sairDaEdicao();
       renderizarRotina();
     } catch (err) {
       botao.disabled = false;
@@ -2399,7 +2530,8 @@ function limparFormularios() {
   el("pf-senha-msg").textContent = "";
   estado.emocionalSujo = false;
   estado.formSono = { data: null, sujo: false };
-  el("ev-nome").value = "";
+  estado.eventoEditando = null;
+  limparFormEvento();
   mensagemPerfil("");
   mensagemEvento("");
 }
@@ -3070,6 +3202,7 @@ function renderizarHoje() {
         <span class="ponto" aria-hidden="true"></span>
         <span class="nome">${escaparHtml(ev.nome)}${eventoNoRitual(ev, r.deitar) ? '<span class="tag-ritual">Hora do ritual</span>' : ""}</span>
         <span class="esforco" data-nivel="${ev.esforco}" role="img" aria-label="Esforço ${ESFORCOS[ev.esforco].singular}"><span class="bola"></span><span class="bola"></span><span class="bola"></span></span>
+        ${botaoEditarHtml(ev)}
       </li>`).join("");
     const esforcoPeriodo = lista.length
       ? `<span class="esforco" data-nivel="${Math.round(media)}" role="img" aria-label="Esforço médio do período: ${rotuloMedia(media).toLowerCase()}" title="Esforço médio: ${rotuloMedia(media).toLowerCase()}"><span class="bola"></span><span class="bola"></span><span class="bola"></span></span>`
@@ -3936,8 +4069,7 @@ function renderizarComparacao() {
     <p class="rotulo-sec">Última noite completa</p>
     <ol class="pares" aria-label="Última noite com check-in completo">${itens}</ol>
     <ul class="insights">${insights.map((t) => `<li>${t}</li>`).join("")}</ul>
-    ${pares.length < 3 ? '<p class="secao-sub" style="margin: 12px 0 0;">Com mais algumas noites anotadas, a comparação fica mais confiável.</p>' : ""}
-    <p class="secao-sub" style="margin: 12px 0 0;">Tensão é a média de estresse, ansiedade e fadiga mental. São percepções suas, não um diagnóstico.</p>`;
+    ${pares.length < 3 ? '<p class="secao-sub" style="margin: 12px 0 0;">Com mais algumas noites anotadas, a comparação fica mais confiável.</p>' : ""}`;
 }
 
 function iniciarEmocional() {
@@ -4321,18 +4453,7 @@ function htmlRelatorio(linhas, rotuloPeriodo) {
           <tbody>${corpo}</tbody>
         </table>
       </div>
-      <section class="rel-notas">
-        <h2>Como ler</h2>
-        <ul>
-          <li>Cada linha é uma noite, identificada pela data em que a pessoa acordou. Emoções, ritual e hábitos são do dia anterior, antes de dormir.</li>
-          <li>Sono estimado = tempo na cama menos o tempo para adormecer. Eficiência = sono estimado ÷ tempo na cama.</li>
-          <li>Sono recomendado: 7h mais 5, 10 ou 20 minutos por evento leve, médio ou pesado do dia, entre 7h e 9h. Calculado com a rotina cadastrada no site; entre parênteses, quanto a pessoa dormiu a mais (+) ou a menos (−).</li>
-          <li>Energia e humor ao acordar vão de 1 (muito baixo, muito ruim) a 5 (ótimo, muito bom). Estresse, ansiedade e fadiga mental, de 1 (nenhum) a 5 (muito alto); a tensão é a média dos três.</li>
-          <li>Resultado da noite = humor ao acordar − calma ao deitar (6 − tensão). Melhorou: +1 ou mais; piorou: −1 ou menos; estável: entre os dois.</li>
-          <li>Rotina mínima: dia em que a pessoa reduziu a rotina ao essencial por sobrecarga. Descanso: pausa planejada do diário.</li>
-          <li>Dados registrados pela própria pessoa no site ${escaparHtml(CONFIG.nome)}. Não é um exame nem um diagnóstico.</li>
-        </ul>
-      </section>
+      <p class="rel-rodape">Dados registrados pela própria pessoa no site ${escaparHtml(CONFIG.nome)}. Não é um exame nem um diagnóstico.</p>
     </article>`;
 }
 
@@ -6095,6 +6216,7 @@ function abrirFolha(tipo, preparar) {
       if (estado.formSono.sujo) atualizarResumoNoite(); // continua de onde a pessoa parou
       else { mensagemSono(""); preencherFormSono(hojeChave()); }
     } else if (tipo === "emocional") renderizarFormEmocional();
+    else if (tipo === "evento") sairDaEdicao(); // o + sempre começa um evento novo
     folhaAberta = tipo;
     folhaPagina = paginaAtual;
     folhaGatilho = gatilho && gatilho !== document.body && !gatilho.closest("#app-menu") ? gatilho : null;
@@ -6117,6 +6239,7 @@ function abrirFolha(tipo, preparar) {
 function fecharFolha(devolverFoco = true) {
   if (!folhaAberta) return;
   const form = el(FOLHAS[folhaAberta].form);
+  const edicao = folhaAberta === "evento" ? estado.eventoEditando : null;
   ["role", "aria-modal", "aria-labelledby"].forEach((a) => form.removeAttribute(a));
   folhaAberta = null;
   folhaPagina = null;
@@ -6125,6 +6248,10 @@ function fecharFolha(devolverFoco = true) {
   const gatilho = folhaGatilho;
   folhaGatilho = null;
   if (!devolverFoco) return;
+  if (edicao) {
+    sairDaEdicao();
+    if (focarLapis(edicao)) return;
+  }
   // O foco volta para quem abriu (botão da página Sono, "Editar" da tabela...) ou para o +
   if (gatilho && gatilho.isConnected && gatilho.offsetParent !== null) gatilho.focus({ preventScroll: true });
   else if (el("app-mais").offsetParent !== null) el("app-mais").focus({ preventScroll: true });

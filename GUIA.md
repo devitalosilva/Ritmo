@@ -2,7 +2,7 @@
 
 O Ritmo organiza o seu dia e diz a que horas deitar para acordar com mais energia. Ele olha o quanto o seu dia pesou, sugere a hora de dormir, lembra você de desacelerar à noite e mostra como as suas noites estão mudando.
 
-Endereço: **devitalosilva.github.io/Ritmo-rotina-sono**. Funciona no celular e no computador, e dá para instalar como aplicativo.
+Endereço: **devitalosilva.github.io/Ritmo**. Funciona no celular e no computador, e dá para instalar como aplicativo.
 
 Com o Ritmo, você pode:
 
@@ -90,6 +90,16 @@ No celular, toque no **+** e em **Adicionar novo evento**. No computador, use o 
 | Mensal: dias do mês | Nos dias escolhidos (1 a 31 ou último dia), com atalhos para Início do mês e Dias 1 e 15. Num mês mais curto, o dia 31 cai no último dia |
 | Mensal: dias da semana do mês | Por exemplo, na 1ª e na 3ª segunda-feira, ou na última sexta |
 | Dia único | Só na data escolhida |
+
+### Editar ou excluir um evento
+
+Toque no **lápis** ao lado do evento. Ele aparece em **Hoje**, no dia escolhido no **Calendário** e em **Todos os eventos**. O formulário abre preenchido: mude o que quiser e toque em **Salvar alterações**, ou em **Cancelar** para deixar como estava.
+
+Se o evento se repete, a mudança vale para todos os dias dele.
+
+Para excluir, toque no **×** em **Todos os eventos**.
+
+### Avisos de horário
 
 Se um evento cair no seu horário de sono, o Ritmo avisa. Se cair na hora do ritual noturno, ele ganha a marca **Hora do ritual**.
 
@@ -279,7 +289,7 @@ Os avisos chegam pelo navegador enquanto o Ritmo estiver aberto. Toque em **Perm
 
 ## Sem internet
 
-Depois de entrar uma vez no aparelho, o Ritmo abre e funciona mesmo sem internet. Dá para ver a rotina e o sono, cadastrar e excluir eventos, registrar noites, fazer check-ins e ligar a rotina mínima.
+Depois de entrar uma vez no aparelho, o Ritmo abre e funciona mesmo sem internet. Dá para ver a rotina e o sono, cadastrar, editar e excluir eventos, registrar noites, fazer check-ins e ligar a rotina mínima.
 
 - O que você muda sem internet aparece na hora e fica guardado no aparelho. Eventos novos ganham a marca **Aguardando internet**.
 - Quando a conexão volta, tudo vai sozinho para a sua conta, na ordem em que foi feito, e o site avisa quantas alterações foram enviadas.
@@ -294,7 +304,7 @@ Só você vê os seus dados. Cada conta acessa apenas o que é dela, e o Ritmo s
 - A sua senha fica protegida no serviço de login e nunca é guardada em texto.
 - Para trocar a senha ou excluir a conta, o site pede a senha atual.
 - Ao excluir a conta, todos os seus dados são apagados.
-- Use sempre o endereço oficial, **devitalosilva.github.io/Ritmo-rotina-sono**. Se o Ritmo for aberto dentro de outro site, ele esconde a página, para ninguém fazer você clicar sem ver.
+- Use sempre o endereço oficial, **devitalosilva.github.io/Ritmo**. Se o Ritmo for aberto dentro de outro site, ele esconde a página, para ninguém fazer você clicar sem ver.
 
 O Ritmo usa só cookies essenciais, para proteger a sua conta (como o limite de tentativas de senha). Na primeira visita, um aviso explica isso; toque em **Entendi** para fechar, ou em **Detalhes dos cookies** para ver a lista. As fontes do site também ficam no próprio site, então abrir o Ritmo não manda o seu endereço IP para o Google.
 
